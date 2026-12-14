@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQ6RT Solar · Repeater</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e151d;--box:#151f2a;--line:#2b3846;--ink:#f3f6f8;--dim:#a4b4c6;--teal:#63e1bf;--sun:#ffb75c;--blue:#8ebeff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header,nav,footer{max-width:1120px;margin:auto;padding:0 24px}
+header,.row,footer,.title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding-top:27px;padding-bottom:24px}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:17px;font-weight:600;letter-spacing:-.3px}p,label,small,footer{color:var(--dim);font-size:13px}
+h1 span,.warm{color:var(--sun)}
+.logo{width:44px;height:44px;border-radius:50%;background:repeating-linear-gradient(0deg,#ffb75c 0 4px,transparent 4px 7px),linear-gradient(transparent 46%,#ffb75c 46%);transform:rotate(180deg)}
+#status{color:var(--teal);font-weight:600;font-size:13px}
+#status:before{content:'';display:inline-block;background:currentColor;width:8px;height:8px;border-radius:50%;margin-right:8px}
+nav{display:flex;gap:25px;overflow:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:20px}
+button,input,select,.button{border:1px solid #3b4d60;background:#1e2c3b;color:var(--ink);border-radius:8px;font:inherit;padding:10px 14px;max-width:100%;min-width:0}
+button,.button,select{cursor:pointer;text-decoration:none}
+button:hover,.button:hover{border-color:var(--teal)}
+button:disabled{opacity:.5;cursor:wait}
+nav button{white-space:nowrap;color:var(--dim);padding:11px 0;border-radius:0;border:none;border-bottom:3px solid transparent;background:none}
+nav button[aria-current=true]{border-bottom-color:var(--sun);color:var(--ink)}
+.primary{background:var(--teal);color:#08241d;border-color:transparent;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:21px;min-width:0}
+article>*+*{margin-top:16px}
+.wide{grid-column:1/-1}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.metrics>div{border-left:1px solid var(--line);padding-left:16px}
+.metrics>div:first-child{border:0;padding:0}
+b{display:block;font:600 clamp(19px,2.4vw,31px)/1.45 ui-monospace,monospace;letter-spacing:-1px;overflow-wrap:anywhere}
+b i{font:13px system-ui;color:var(--dim);letter-spacing:0}
+.signal{font:600 clamp(25px,4.7vw,49px) ui-monospace,monospace;letter-spacing:-2px;color:var(--teal)}
+dl{margin-bottom:0}dt,dd{padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+dl{display:grid;grid-template-columns:auto 1fr}dd{text-align:right;overflow-wrap:anywhere}dt{color:var(--dim)}
+label{display:grid;gap:6px;flex:1;min-width:120px}input,select{font-size:16px}input[type=range],progress{width:100%;accent-color:var(--teal);padding:0}
+canvas{display:block;width:100%;height:230px}
+pre,.table{overflow:auto;max-height:420px;font:13px/1.8 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{padding:9px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;position:sticky;top:0;background:var(--box)}
+td:first-child,th:first-child{text-align:left}
+[hidden]{display:none!important}
+footer{padding-top:20px;padding-bottom:36px}
+#msg:not(:empty){position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#eff6fc;color:#102332;box-shadow:0 8px 34px #0006;padding:14px 18px;border-radius:10px;max-width:95vw;width:max-content;z-index:3}
+#rescue{border-color:var(--sun);margin-bottom:16px}
+@media(max-width:720px){header,main,footer{padding-left:14px;padding-right:14px}nav{padding:0 14px;gap:18px;font-size:14px}.grid{grid-template-columns:1fr;gap:12px}.metrics{grid-template-columns:1fr 1fr}.metrics>div:nth-child(odd){padding:0;border:0}article{padding:16px}header{padding-top:16px;padding-bottom:14px}.logo{width:34px;height:34px}.signal{font-size:29px}canvas{height:196px}#status{font-size:12px}.title{gap:9px}}
+.rails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rails>div{background:#0b141e;padding:16px;border:1px solid var(--line);border-radius:12px;color:var(--sun)}.rails>div:nth-child(2){color:var(--teal)}.rails>div:last-child{color:#8ebeff}.rails dd{color:var(--ink)}.rails b{margin-top:8px}.rails dl{font-size:14px}.rails small{letter-spacing:1px;color:inherit}#direction{color:var(--teal)}@media(max-width:850px){.rails{grid-template-columns:1fr}.rails dl{margin-top:3px}.rails dd,.rails dt{padding:5px 0}}
+
+#balance{background:linear-gradient(120deg,#142c31,#121c28 70%)}#balance b{font-size:clamp(18px,2.4vw,27px)}
+#balance small,.chart6 small{letter-spacing:.03em}
+.chart6{padding:16px 0 2px;border-top:1px solid var(--line)}.chart6 canvas{height:142px;touch-action:pan-y}.chart6 span{font:13px ui-monospace,monospace;color:var(--dim)}.chart6 strong{font-size:15px}
+#trend select{flex:auto;min-width:100px}#trend .row{gap:8px}.rails>div{border-top:3px solid currentColor}.rails dd{font-family:ui-monospace,monospace}
+#week{font-family:ui-monospace,monospace}#week em{display:block;height:4px;border-radius:4px;margin:4px 0 0 auto}.positive{color:var(--teal)}.negative{color:var(--sun)}
+#pwResult{color:var(--teal)}#powerTop{color:var(--teal);font-size:14px}.chart6 span{line-height:1.75}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sun)}
+</style>
+<header><div class="title"><div class="logo"></div><div><h1>SQ6RT <span>Solar</span></h1><p>MeshCore · E22P-868M30S · v6</p></div></div><div id="status">Łączenie…</div></header>
+<nav id="tabs"><button>Przegląd</button><button>Radio</button><button>Zasilanie</button><button>Dziennik</button><button>Serwis</button></nav>
+<main>
+<article id="rescue" hidden><h2 class="warm">Awaria · <span id="reason"></span></h2><p>Tor radiowy wyłączony. Ponów inicjalizację lub otwórz Serwis i wgraj aktualizację po autoryzacji przez BLE.</p><button onclick="command('restart')">Uruchom ponownie</button></article>
+<section class="grid">
+<article class="wide"><div class="row"><div><p>Profil LoRa</p><div class="signal" id="freq">—</div></div><div id="profile"></div><p id="powerTop"></p></div><div class="metrics" id="metrics"></div></article>
+<article class="wide"><div class="row"><h2>Ostatnie 24 godziny</h2><select id="plot" aria-label="Wielkość na wykresie"><option>Ruch radiowy</option><option>RSSI i szum</option><option>SNR</option><option>Napięcie</option><option>Prąd szczytowy</option><option>Energia</option><option>Akumulator · przepływy</option></select></div><canvas id="graph"></canvas><div class="row"><div id="legend"></div><button id="csv">Pobierz raport CSV</button></div></article>
+<article><h2>Ostatni odbiór</h2><dl id="signal"></dl></article>
+<article><h2>Stan stacji</h2><dl id="system"></dl></article>
+</section>
+<section class="grid" hidden>
+<article><h2>Tor nadawczy</h2><dl id="txinfo"></dl>
+<label>Sterowanie SX1262 <b id="driveLabel"></b><input type="range" min="-9" max="22" id="drive"></label>
+<p>E22P ma zewnętrzny wzmacniacz. Pełny zakres do kalibracji na obciążeniu 50 Ω. Sprawdź ERP przed pracą z anteną.</p>
+<button class="primary" id="setDrive">Zapisz nastawę</button>
+<label>Pomiar wyjścia dla zapisanej nastawy, mW<input id="measured" type="number" placeholder="Odczyt z miernika RF" min="0" max="2000"></label>
+<button id="calibrate">Zapisz pomiar</button></article>
+<article><h2>Łącze i przekazywanie</h2><dl id="link"></dl>
+<p>Wyślij <code>svc ping</code> z konsoli administratora SQ6RT dom. Dachowy repeater wyśle jedną wiadomość bezpośrednią i poczeka na ACK do 30 sekund.</p>
+<label>Odstęp ogłoszeń lokalnych<select id="interval"><option value="60">60 min</option><option value="120">120 min</option><option value="240">240 min</option><option value="0">Wyłączone</option></select></label>
+<div class="row"><button onclick="command('interval '+el('interval').value)">Zapisz</button><button onclick="command('advert')">Wyślij ogłoszenie</button></div></article>
+<article class="wide"><h2>Sąsiedzi · ogłoszenia bezpośrednie</h2><div class="table" id="peers"></div></article>
+</section>
+<section class="grid" hidden>
+<article class="wide"><div class="row"><h2>Energia · INA3221</h2><span class="warm" id="alarm"></span></div>
+<div class="rails">
+<div><small>01　PANEL PV</small><b id="pvW"></b><dl id="pv"></dl></div>
+<div><small>02　AKUMULATOR</small><b id="batW"></b><dl id="bat"></dl></div>
+<div><small>03　REPEATER 5 V</small><b id="outW"></b><dl id="out"></dl></div>
+</div><div class="row"><strong id="direction"></strong><button onclick="el('plot').selectedIndex=5;show(0)">Wykres 24 h i CSV ↗</button></div>
+<p>Energia od startu · dodatni bilans akumulatora oznacza ładowanie. Maksima dotyczą uśrednionych próbek.</p>
+<dl id="extremes"></dl></article>
+<article class="wide" id="balance"><div class="row"><h2>Bilans energii</h2><select id="when" aria-label="Okres bilansu"><option>Bieżąca doba pracy</option><option>Poprzednia doba</option><option>Cała historia · do 7 dób</option></select></div>
+<div class="metrics" id="totals"></div><dl id="yield6"></dl>
+<p id="coverage"></p><p>Uzysk równoważny to czas, przez jaki panel 10 W przy pełnej mocy wytworzyłby zmierzoną energię. Wynik zależy również od obciążenia i stanu naładowania ogniw.</p></article>
+<article class="wide" id="trend"><div class="row"><h2>Przebieg pomiarów</h2><div class="row">
+<select id="rail" aria-label="Kanał"><option>Panel PV</option><option>Akumulator</option><option>Stacja 5 V</option></select>
+<select id="period" aria-label="Historia"><option>120 sekund</option><option>6 godzin</option><option selected>24 godziny</option></select></div></div>
+<p id="range6"></p><div class="chart6"><div class="row"><strong>Napięcie · V</strong><span id="stat0"></span></div><canvas id="scope0" aria-label="Napięcie · V"></canvas></div><div class="chart6"><div class="row"><strong>Prąd · mA</strong><span id="stat1"></span></div><canvas id="scope1" aria-label="Prąd · mA"></canvas></div><div class="chart6"><div class="row"><strong>Moc · W</strong><span id="stat2"></span></div><canvas id="scope2" aria-label="Moc · W"></canvas></div><div class="row"><p id="cursor6">Dotknij wykresu, aby odczytać wartości.</p><button id="samples6">CSV kanału</button></div></article>
+<article class="wide"><div class="row"><h2>Uzysk i zużycie · Wh</h2><button id="daysCSV">CSV bilansu</button></div>
+<div class="table" id="week"></div><p>Każda doba trwa 24 godziny od uruchomienia. Złoty pasek pokazuje uzysk, niebieski pobór. Dane są w RAM i zerują się po restarcie.</p></article>
+<article><h2>Alarm napięcia akumulatora</h2><p>Adafruit 6062 · 0x40 · SDA 20 · SCL 21<br>Próg ostrzegawczy 2500–4200 mV. Powrót 100 mV powyżej progu. Wpisz 0, by wyłączyć alarm. Brak odcięcia zasilania.</p>
+<label>Alarm, mV<input id="limit" type="number" min="0" max="4200"></label>
+<button id="meter">Zapisz próg</button></article>
+<article><h2>Raportowanie</h2><p>Co minutę podczas pracy w domowym Wi-Fi. Lokalny broker MQTT, port 1883, bez logowania. Temat <code>sq6rt/solar/state</code>.</p>
+<label>Adres IPv4 brokera<input id="broker" placeholder="0.0.0.0 wyłącza publikację"></label><button id="mqtt">Zapisz MQTT</button>
+<p>Raport przez LoRa wywołasz poleceniem <code>svc power</code>.</p></article>
+</section>
+<section class="grid" hidden>
+<article class="wide"><h2>Restarty i zdarzenia · pamięć trwała</h2><pre id="events"></pre></article>
+<article class="wide"><h2>Ostatnie 32 ramki</h2><p>Czas od startu · kierunek · rozmiar · RSSI · SNR</p><pre id="log"></pre></article>
+</section>
+<section class="grid" hidden>
+<article><h2>Sesja serwisowa</h2><dl id="session"></dl><div class="row"><button onclick="command('svc extend')">Przedłuż o 15 min</button><button onclick="command('svc off')">Wyłącz Wi-Fi i BLE</button></div></article>
+<article><h2>Hasło panelu WWW</h2><p>Login <bdi>admin</bdi> · 8–48 znaków ASCII bez spacji. Użyj unikalnego hasła. Połączenie HTTP, zmieniaj hasło tylko w zaufanej sieci lub bezpośrednio w Wi-Fi stacji.</p>
+<label>Nowe hasło<input type="password" maxlength="48" id="newPW" autocomplete="new-password"></label>
+<label>Powtórz hasło<input type="password" maxlength="48" id="checkPW" autocomplete="new-password"></label>
+<button class="primary" id="updatePW">Zmień hasło WWW</button><p role="status" id="pwResult"></p><p>Hasło Wi-Fi i PIN BLE pozostają bez zmian. Odzyskiwanie przez konsolę administratora <code>svc webreset</code>.</p></article>
+<article id="network" hidden><h2>Domowe Wi-Fi</h2><label>SSID 2,4 GHz<input id="ssid" maxlength="32"></label><label>Hasło<input id="pass" type="password" maxlength="63" autocomplete="new-password"></label><button id="save">Zapisz sieć</button></article>
+<article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
+<input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
+<article class="wide"><h2>Aktualizacja OTA</h2><p>Wyślij <code>svc ota</code> ze spacją i sumą SHA-256 nowego obrazu z konsoli administratora lub BLE. Wybierz plik aplikacji ESP32-C3.</p><div class="row"><input id="file" type="file" accept=".bin"><button id="upload" class="primary">Wgraj i uruchom</button></div><progress id="progress" value="0" max="1"></progress><p id="otaText"></p></article>
+</section>
+<footer><span>Solar v6 · ESP32-C3</span><span id="updated"></span></footer>
+</main><output id="msg" role="status"></output>
+<script>
+const el=id=>document.getElementById(id);
+const tabs=[...el('tabs').children],pages=[...document.querySelectorAll('main>section')];
+let data=[],hours=[],busy=false,reading=false,first=true,timer;
+function show(i){
+ tabs.forEach((tab,n)=>{tab.setAttribute('aria-current',n===i);pages[n].hidden=n!==i});
+ if(i===0)draw();if(i===2)loadEnergy();
+}
+tabs.forEach((tab,n)=>tab.onclick=()=>show(n));
+function note(s){el('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>el('msg').textContent='',6000)}
+function node(tag,value){const item=document.createElement(tag);item.textContent=value;return item}
+function list(id,pairs){
+ el(id).replaceChildren(...pairs.flatMap(([k,v])=>[node('dt',k),node('dd',v)]));
+}
+function metrics(id,items){
+ el(id).replaceChildren(...items.map(([label,value,unit])=>{
+  const box=node('div',''),number=node('b',value);
+  if(unit)number.append(node('i',' '+unit));
+  box.append(node('small',label),number);
+  return box;
+ }));
+}
+function seconds(s){
+ return Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min '+s%60+' s';
+}
+const series=[
+ [[2,'RX'],[3,'TX'],[4,'Przekazane']],[[5,'RSSI · dBm'],[7,'Szum · dBm']],[[6,'SNR · dB']],[[9,'Akumulator · V'],[14,'PV · V'],[15,'Wyjście · V']],[[10,'Akumulator · mA'],[16,'PV · mA'],[17,'Wyjście · mA']],[[11,'Bilans aku · Wh'],[12,'PV · Wh'],[13,'Pobór · Wh']],[[18,'Ładowanie · Wh'],[19,'Rozładowanie · Wh']]
+];
+function draw(){
+ const canvas=el('graph'),w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!hours.length)return;
+ const scale=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=w*scale;canvas.height=h*scale;
+ const ctx=canvas.getContext('2d'),colors=['#63e1bf','#ffb75c','#8ebeff'];
+ ctx.scale(scale,scale);ctx.font='11px monospace';
+ const chart=series[el('plot').selectedIndex];
+ const lines=chart.map(([col])=>hours.map(r=>{
+  if(+r[1]>Math.floor(data[0]/3600) || ((col===5||col===6)&&!+r[2]) || (col>=9&&!+r[8]) || (col===7&&!+r[7]))return null;
+  return Number(r[col]);
+ }));
+ const values=lines.flat().filter(x=>x!==null);
+ let lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):1;
+ if(chart===series[0])lo=0;
+ if(lo===hi){if(chart!==series[0])lo-=1;hi+=1}
+ const x=i=>54+i*(w-65)/23,y=v=>12+(hi-v)*(h-42)/(hi-lo);
+ ctx.strokeStyle='#30404e';ctx.fillStyle='#a4b4c6';
+ for(let i=0;i<5;i++){
+  const v=lo+(hi-lo)*i/4;
+  ctx.fillText(String(+v.toFixed(hi-lo<1?3:1)),0,y(v)+4);
+  ctx.beginPath();ctx.moveTo(54,y(v));ctx.lineTo(w-7,y(v));ctx.stroke();
+ }
+ for(const i of [0,6,12,18,23])ctx.fillText(i===23?'teraz':'−'+(23-i)+'h',x(i)-(i===23?23:9),h-6);
+ if(!values.length)ctx.fillText('Brak próbek',w/2-20,h/2-10);
+ el('legend').replaceChildren();
+ lines.forEach((line,n)=>{
+  ctx.strokeStyle=ctx.fillStyle=colors[n];ctx.lineWidth=2;
+  const label=node('span','● '+chart[n][1]+'  ');label.style.color=colors[n];el('legend').append(label);
+  line.forEach((v,i)=>{
+   if(v===null)return;
+   if(i&&line[i-1]!==null){ctx.beginPath();ctx.moveTo(x(i-1),y(line[i-1]));ctx.lineTo(x(i),y(v));ctx.stroke()}
+   ctx.beginPath();ctx.arc(x(i),y(v),2.6,0,Math.PI*2);ctx.fill();
+  });
+ });
+}
+el('plot').onchange=draw;window.addEventListener('resize',draw);
+function render(raw,diag){
+ const [state,pkt,rf,profile,neighbors,...log]=raw.split('\n');
+ const rows=diag.trim().split('\n').map(s=>s.split('|'));
+ data=rows.shift();hours=rows.filter(r=>r[0]==='H');
+ const d=data,fail=pkt==='FAULT',meter=+d[13],received=+d[27]>=0;
+ const attr=name=>(state.split(name+'=')[1]||'').split(' ')[0];
+ el('status').textContent=fail?'Awaria LoRa':'Połączono · '+attr('WiFi');
+ el('status').style.color=fail?'var(--sun)':'var(--teal)';
+ el('rescue').hidden=!fail;el('reason').textContent=state.split('FAULT ')[1]||'';
+ el('network').hidden=attr('WiFi')!=='192.168.4.1';
+ el('updated').textContent='Odczyt '+new Date().toLocaleTimeString('pl-PL');
+ list('session',[['Wi-Fi',attr('WiFi')],['BLE',attr('BLE')==='1'?'aktywne':'wyłączone'],['Pozostało',fail?'ratunkowa':seconds(parseInt(attr('left'))||0)],['OTA',+d[22]?'weryfikacja':'gotowe']]);
+ el('events').textContent=rows.filter(r=>r[0]==='E').map(r=>{
+  const [stamp,info]=r[1].split(' / ');
+  const reset=['nieznany','zasilanie','zewnętrzny','programowy','panic','watchdog IRQ','watchdog zadania','watchdog','deep sleep','brownout','SDIO'];
+  return (+stamp>1700000000?new Date(stamp*1000).toLocaleString('pl-PL'):'bez czasu')+'  '+info.replace(/boot (\d+)/,(_,i)=>'start · '+(reset[i]||i));
+ }).join('\n');
+ el('powerTop').textContent=meter?'PV '+d[38]+' W　·　Akumulator '+d[41]+' V　·　Stacja '+d[48]+' W':'Brak danych z miernika';
+ const fault=['Brak próbki','Brak INA3221 · sprawdź I²C','Rozruch pomiaru','Poza zakresem · PV','Poza zakresem · aku','Poza zakresem · 5 V','Brak napięcia aku'];
+ el('alarm').textContent=!meter?(fault[+d[32]]||'Brak danych'):+d[21]?'Niskie napięcie':'Pomiar aktywny · 1 s';
+ const num=(i,n,u)=>meter?Number(d[i]).toFixed(n)+' '+u:'—';
+ ['pv','bat','out'].forEach((id,j)=>{
+  const k=36+5*j;
+  el(id+'W').textContent=num(k+2,3,'W');
+  list(id,[['Napięcie',num(k,3,'V')],['Prąd',num(k+1,1,'mA')],['Energia',num(k+3,3,'Wh')],['Maks. |I|',num(k+4,1,'mA')]]);
+ });
+ el('direction').textContent=!meter?'Pomiar wstrzymany':+d[42]>2?'↓ Ładowanie akumulatora':+d[42]<-2?'↑ Rozładowanie akumulatora':'Akumulator · prąd bliski zeru';
+ list('extremes',[['Do akumulatora',num(34,3,'Wh')],['Z akumulatora',num(35,3,'Wh')],['Bilans ładunku',num(19,1,'mAh')],['Minimum napięcia',num(17,3,'V')],['Pominięte odczyty',d[33]]]);
+ if(first){
+  for(const [id,index] of Object.entries({drive:7,limit:26,broker:23,interval:28}))el(id).value=d[index];
+  if(el('interval').selectedIndex<0)el('interval').add(new Option(d[28]+' min',d[28],true,true));
+  el('drive').oninput();first=false;
+ }
+ tabs[0].disabled=tabs[1].disabled=fail;
+ if(fail){if(!pages[0].hidden||!pages[1].hidden)show(4);return}
+ const p=JSON.parse(pkt),r=JSON.parse(rf);
+ const [freq,bw,sf,cr]=profile.replace('>','').trim().split(',');
+ el('freq').textContent=Number(freq).toFixed(3)+' MHz';
+ el('profile').textContent=Number(bw)+' kHz  ·  SF'+sf+'  ·  CR 4/'+cr;
+ metrics('metrics',[['Odebrane',p.recv],['Nadane',p.sent],['Przekazane',d[1]],['Błędy RX',p.recv_errors]]);
+ list('signal',[['RSSI',received?d[8]+' dBm':'—'],['SNR',received?d[9]+' dB':'—'],['Szum',+d[10]?d[10]+' dBm':'—'],['Ostatnia ramka',received?seconds(+d[27])+' temu':'—']]);
+ list('system',[['Od startu',seconds(+d[0])],['Czas nadawania',(+d[5]/1000).toFixed(2)+' s'],['Wi-Fi',+d[29]?d[29]+' dBm':'AP'],['Wolna sterta',Math.floor(d[12]/1024)+' KiB']]);
+ list('txinfo',[['Nastawa SX1262',d[7]+' dBm'],['Wyjście RF · zapis pomiaru',+d[24]?d[24]+' mW':'brak kalibracji'],['Udział TX od startu',(+d[5]/Math.max(1,d[0])/10).toFixed(3)+' %']]);
+ list('link',[['Bezpośrednie RX / TX',p.direct_rx+' / '+p.direct_tx],['Flood RX / TX',p.flood_rx+' / '+p.flood_tx],['ACK / próby',d[3]+' / '+d[2]],['Czas od zlecenia do ACK',+d[3]?d[4]+' ms':'—']]);
+ el('log').textContent=log.join('\n')||'Brak ramek';
+ const table=node('table',''),head=table.insertRow();
+ for(const h of ['Nazwa','ID','Wiek','Ogłoszenia','RSSI','SNR'])head.append(node('th',h));
+ for(const [,key,name,age,count,dbm,snr] of rows.filter(r=>r[0]==='P').sort((a,b)=>a[3]-b[3])){
+  const row=table.insertRow();
+  for(const value of [name||'—',key,age+' s',count,dbm+' dBm',snr+' dB'])row.insertCell().textContent=value;
+ }
+ el('peers').replaceChildren(table.rows.length>1?table:'Czekam na ogłoszenia bezpośrednie.');
+ draw();
+}
+async function request(path,body){
+ const res=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'X-SQ6RT':'1','Content-Type':'text/plain'},body});
+ const data=await res.text();
+ if(!res.ok)throw Error(data||res.status);
+ return data;
+}
+async function refresh(){
+ if(busy||reading||document.hidden)return;
+ reading=true;
+ try{render(await request('/data'),await request('/diag'));if(!pages[2].hidden)await loadEnergy()}
+ catch(e){el('status').textContent='Brak aktualnych danych';el('status').style.color='var(--sun)'}
+ finally{reading=false}
+}
+async function command(text,path='/cmd'){
+ if(busy)return;
+ busy=true;
+ try{note(await request(path,text))}catch(e){note(e.message)}
+ finally{busy=false;refresh()}
+}
+el('drive').oninput=()=>el('driveLabel').textContent=el('drive').value+' dBm';
+el('setDrive').onclick=()=>{if(confirm('Zapisać '+el('drive').value+' dBm sterowania SX1262? Zmiana dotyczy kolejnych transmisji.'))command('tx '+el('drive').value,'/options')};
+el('calibrate').onclick=()=>{if(el('measured').value)command('rf '+data[7]+' '+el('measured').value,'/options')};
+el('meter').onclick=()=>{const mv=Number(el('limit').value);if(!el('limit').value||!Number.isInteger(mv)||!(mv===0||(mv>=2500&&mv<=4200)))return note('Wpisz 0 lub 2500–4200 mV');command('alarm '+mv,'/options')};
+el('mqtt').onclick=()=>command('mqtt '+el('broker').value,'/options');
+el('restore').onclick=async()=>{
+ const file=el('prefs').files[0];
+ if(file&&file.size<=8192&&confirm('Przywrócić preferencje i zrestartować ESP?'))command('restore '+(await file.text()).trim(),'/options');
+};
+el('csv').onclick=()=>{
+ const rows=['hours_ago,rx,tx,forwarded,rssi_dbm,snr_db,noise_dbm,samples,bat_v,bat_peak_ma,bat_net_wh,pv_wh,load_wh,pv_v,load_v,pv_peak_ma,load_peak_ma,bat_in_wh,bat_out_wh'];
+ for(const hour of hours){
+  if(+hour[1]>Math.floor(data[0]/3600))continue;
+  const row=hour.slice(1);
+  if(!+hour[2])row[4]=row[5]='';
+  if(!+hour[8])row.fill('',8);
+  rows.push(row.join(','));
+ }
+ const a=node('a','');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));
+ a.download='SQ6RT-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+el('save').onclick=()=>{
+ const name=el('ssid').value;
+ if(!name||name.includes('|'))return note('Sprawdź nazwę sieci');
+ command(name+'|'+el('pass').value,'/network');el('pass').value='';
+};
+el('upload').onclick=async()=>{
+ const file=el('file').files[0];
+ if(!file||busy||!confirm("Wgrać obraz i uruchomić ponownie ESP?"))return;
+ busy=true;
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes.length>1310720||bytes[0]!==233||bytes[12]!==5)throw Error('Sprawdź obraz aplikacji C3');
+  const lut=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  async function otaRequest(path,body){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   try{
+    const res=await fetch(path,{cache:'no-store',signal:controller.signal,...(body===undefined?{}:{method:'POST',headers:{'X-SQ6RT':'1','Content-Type':'text/plain'},body})});
+    const text=await res.text();
+    if(!res.ok){const e=Error(text||res.status);e.http=res.status;throw e;}
+    return text;
+   }finally{clearTimeout(timer)}
+  }
+  async function position(){
+   const x=Number(await otaRequest('/ota'));
+   if(!Number.isInteger(x)||x<0||x>bytes.length)throw Error('Niepoprawna pozycja OTA');
+   return x;
+  }
+  let i=await position(), failures=0;
+  while(i<bytes.length){
+   const end=Math.min(i+1024,bytes.length);
+   const hex=Array.from(bytes.subarray(i,end),b=>lut[b]).join('');
+   try{
+    const next=Number(await otaRequest('/ota?pos='+i,hex));
+    if(next!==end)throw Error('Niepoprawne potwierdzenie');
+    i=next;failures=0;
+   }catch(e){
+    if(e.http===400||e.http===401||e.http===403||++failures>20)throw e;
+    el('otaText').textContent='Wznawianie · '+Math.floor(100*i/bytes.length)+' %';
+    await pause(1000);
+    try{const pos=await position();if(pos<i||pos>end)throw Error('Pozycja OTA zmieniona');if(pos===end)failures=0;i=pos;}
+    catch(check){if(check.http===409||check.http===401||check.http===403)throw check;}
+   }
+   el('progress').value=i/bytes.length;
+   el('otaText').textContent=Math.floor(i/bytes.length*100)+' %';
+  }
+  await otaRequest('/ota?pos='+bytes.length+'&finish=1','done');
+  el('otaText').textContent='Obraz zweryfikowany. Restart urządzenia.';
+ }catch(e){el('otaText').textContent='OTA: '+e.message;note(e.message);busy=false}
+};
+let samples6=[],periods6=[],days6=[],seq6=0,display6=[],dots6=0;
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'—';
+const pick=id=>el(id).selectedIndex;
+function export6(title,header,rows){
+ const a=node('a','');a.href=URL.createObjectURL(new Blob([[header,...rows.map(r=>r.join(','))].join('\r\n')],{type:'text/csv'}));
+ a.download='SQ6RT-'+title+'-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+el('updatePW').onclick=async()=>{
+ if(busy)return;
+ const x=el('newPW'),y=el('checkPW'),msg=el('pwResult');
+ if(!/^[!-~]{8,48}$/.test(x.value)){msg.textContent='Wpisz 8–48 znaków ASCII bez spacji.';return}
+ if(x.value!==y.value){msg.textContent='Hasła różnią się.';return}
+ busy=true;
+ try{
+  await request('/password',x.value);
+  x.value=y.value='';msg.textContent='Zapisano. Odśwież stronę i zaloguj się nowym hasłem jako admin.';
+  el('updatePW').disabled=true;
+ }catch(e){busy=false;msg.textContent=e.message}
+};
+async function loadEnergy(){
+ if(busy)return;
+ const n=++seq6,k=pick('rail');
+ try{
+  const raw=await request('/energy?ch='+k);
+  if(n!==seq6)return;
+  const lines=raw.trim().split('\n'),take=t=>lines.filter(x=>x.startsWith(t+'|')).map(x=>x.split('|').slice(1).map(Number));
+  samples6=take('S');periods6=take('H');days6=take('D');
+  displayBalance();draw6();
+ }catch(e){if(n===seq6)el('range6').textContent='Odczyt historii nie powiódł się. Widoczne dane mogą być nieaktualne.'}
+}
+function displayBalance(){
+ const i=pick('when'),rows=days6.filter(r=>i===2||r[0]===i);
+ const [ms,pv,load,inc,out]=[1,2,3,4,5].map(k=>rows.reduce((s,r)=>s+r[k],0));
+ const duration=ms/3600000,valid=ms>0;
+ const wh=n=>valid?fmt(n,3):'—';
+ metrics('totals',[['Uzysk PV',wh(pv),'Wh'],['Stacja 5 V',wh(load),'Wh'],['Do ogniw',wh(inc),'Wh'],['Z ogniw',wh(out),'Wh']]);
+ list('yield6',[
+ ['Bilans ogniw',valid?(inc>=out?'+':'')+wh(inc-out)+' Wh':'—'],
+ ['Średnia moc PV',valid?fmt(pv/duration,3)+' W':'—'],
+ ['Średni pobór stacji',valid?fmt(load/duration,3)+' W':'—'],
+ ['Uzysk / pobór 5 V',valid&&load>0?fmt(100*pv/load,1)+' %':'—'],
+ ['Odpowiednik pełnych 10 W',valid?fmt(pv/10,3)+' h':'—'],
+ ['Reszta bilansu¹',valid?wh(pv+out-load-inc)+' Wh':'—']]);
+ el('coverage').textContent=(valid?'Czas objęty pomiarem · '+seconds(Math.round(ms/1000)):'Brak próbek dla tego okresu')+'. ¹ PV + energia z ogniw − stacja − ładowanie. Obejmuje m.in. straty, pobór elektroniki i błędy pomiaru.';
+ const t=node('table',''),head=t.insertRow();
+ for(const s of ['Doba','Pomiar h','PV','Stacja','Do aku','Z aku','Δ aku'])head.append(node('th',s));
+ const max=Math.max(.001,...days6.flatMap(d=>[d[2],d[3]]));
+ for(const [age,time,p,l,a,b] of [...days6].reverse()){
+  const row=t.insertRow();
+  [age?'−'+age:'Teraz',fmt(time/3600000),fmt(p),fmt(l),fmt(a),fmt(b),fmt(a-b)].forEach((value,k)=>{
+   const cell=row.insertCell();cell.textContent=value;
+   if(k===6)cell.className=a>=b?'positive':'negative';
+   if(k===2||k===3){const bar=node('em','');bar.style.width=Math.max(0,100*(k===2?p:l)/max)+'%';bar.style.background=k===2?'#ffb75c':'#8ebeff';cell.append(bar)}
+  });
+ }
+ el('week').replaceChildren(days6.length?t:node('p','Brak historii odczytów.'));
+}
+function draw6(){
+ const mode=pick('period'),size=[120,6,24][mode]||24;
+ const rows=mode?periods6.filter(a=>a[0]<size):samples6;
+ const colors=['#8ebeff','#63e1bf','#ffb75c'],digits=[3,1,3];
+ dots6=size;
+ display6=rows.map(a=>mode?[a[0],a[1],...a.slice(6)]:[a[0]/1000,1,...[a[1]/1000,a[2]/10,a[1]*a[2]/1e7].flatMap(x=>[x,x,x])]);
+ const count=display6.reduce((s,r)=>s+r[1],0);
+ el('range6').textContent=count?count+' próbek · '+(mode?'Linia pokazuje średnią godzinową, pas minimum i maksimum. Ostatnia godzina trwa.':'Próbki co ok. sekundę. Przerwy oznaczają brak odczytów.'):'Brak pomiarów w tym okresie.';
+ for(let i=0;i<3;i++){
+  const c=el('scope'+i),w=c.clientWidth,h=c.clientHeight,k=2+3*i,n=digits[i],color=colors[i];
+  if(!w)continue;
+  const dpi=Math.min(window.devicePixelRatio||1,2);c.width=w*dpi;c.height=h*dpi;
+  const g=c.getContext('2d');g.scale(dpi,dpi);g.font='11px monospace';
+  el('stat'+i).textContent='—';
+  if(!count){g.fillStyle='#8097aa';g.fillText('Brak próbek',10,55);continue}
+  let lo=Math.min(...display6.map(a=>a[k])),hi=Math.max(...display6.map(a=>a[k+2]));
+  const avg=display6.reduce((s,r)=>s+r[k+1]*r[1],0)/count;
+  el('stat'+i).textContent='min '+fmt(lo,n)+'  ·  śr. '+fmt(avg,n)+'  ·  maks. '+fmt(hi,n);
+  const pad=Math.max((hi-lo)*.12,[.008,.8,.002][i]);lo-=pad;hi+=pad;
+  const x=a=>w-13-a*(w-72)/(mode?size-1:size),y=a=>10+(hi-a)*(h-36)/(hi-lo);
+  function stroke(x1,y1,x2,y2,ink,s=1){g.beginPath();g.strokeStyle=ink;g.lineWidth=s;g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+  g.fillStyle='#a5b6c8';
+  for(let j=0;j<=3;j++){const v=lo+j*(hi-lo)/3;g.fillText(fmt(v,n),1,y(v)+3);stroke(57,y(v),w-10,y(v),'#2b3c49')}
+  if(lo<0&&hi>0)stroke(57,y(0),w-10,y(0),'#92a7b6');
+  for(const a of [mode?size-1:120,size/2,0])g.fillText(a?'−'+a+(mode?'h':'s'):'teraz',x(a)-(a?10:29),h-5);
+  let prev;
+  for(const a of display6){
+   const X=x(a[0]),Y=y(a[k+1]);
+   if(mode)stroke(X,y(a[k]),X,y(a[k+2]),color+'55',Math.min(16,(w-72)/size*.65));
+   if(prev&&prev[0]-a[0]<(mode?1.1:2))stroke(x(prev[0]),y(prev[k+1]),X,Y,color,2);
+   g.fillStyle=color;g.beginPath();g.arc(X,Y,mode?2.7:1.4,0,Math.PI*2);g.fill();prev=a
+  }
+  c.onpointermove=c.onpointerdown=e=>{
+   if(!display6.length)return;
+   const pos=e.clientX-c.getBoundingClientRect().left;
+   const a=display6.reduce((best,a)=>Math.abs(pos-x(a[0]))<Math.abs(pos-x(best[0]))?a:best);
+   el('cursor6').textContent=(mode?(a[0]?'−'+a[0]+' h':'Bieżąca godzina'):'−'+fmt(a[0],1)+' s')+'  ·  '+fmt(a[3],3)+' V  ·  '+fmt(a[6],1)+' mA  ·  '+fmt(a[9],3)+' W';
+  }
+ }
+}
+el('samples6').onclick=()=>{const m=pick('period');export6(['PV','BAT','OUT'][pick('rail')],m?'hours_ago,count,ms,mAh,in_Wh,out_Wh,v_min,v_avg,v_max,ma_min,ma_avg,ma_max,w_min,w_avg,w_max':'ms_ago,V,mA,W',m?periods6.filter(a=>a[0]<dots6):samples6.map(([t,v,a])=>[t,v/1000,a/10,v*a/1e7]))};
+el('daysCSV').onclick=()=>export6('bilans','days_ago,ms,pv_Wh,load_Wh,in_Wh,out_Wh',days6);
+el('when').onchange=displayBalance;
+el('rail').onchange=()=>{el('cursor6').textContent='';loadEnergy()};
+el('period').onchange=()=>{el('cursor6').textContent='';draw6()};
+window.addEventListener('resize',()=>{if(!pages[2].hidden)draw6()});
+
+show(0);refresh();setInterval(refresh,5000);
+</script></html>

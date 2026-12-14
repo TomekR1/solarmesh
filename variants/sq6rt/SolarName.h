@@ -1,0 +1,88 @@
+#pragma once
+#include <lwip/sockets.h>
+
+// IPv4 mDNS responder for the single, fixed solar.local A record.
+class SolarName {
+  int fd = -1;
+  uint32_t bound = 0;
+  uint32_t checked = 0;
+  static constexpr uint16_t port = 5353;
+  static sockaddr_in endpoint(uint32_t address) {
+    sockaddr_in dest{};
+    dest.sin_family = AF_INET;
+    dest.sin_port = htons(port);
+    dest.sin_addr.s_addr = address;
+    return dest;
+  }
+  bool join(uint32_t ip) {
+    fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0) return false;
+    auto local = endpoint(INADDR_ANY);
+    ip_mreq membership{};
+    membership.imr_multiaddr.s_addr = htonl(0xe00000fb);
+    membership.imr_interface.s_addr = ip;
+    uint8_t ttl = 255;
+    if (bind(fd,(sockaddr*)&local,sizeof(local)) ||
+        setsockopt(fd,IPPROTO_IP,IP_ADD_MEMBERSHIP,&membership,sizeof(membership)) ||
+        setsockopt(fd,IPPROTO_IP,IP_MULTICAST_TTL,&ttl,sizeof(ttl))) {
+      stop();
+      return false;
+    }
+    bound = ip;
+    return true;
+  }
+public:
+  void stop() {
+    if (fd >= 0) close(fd);
+    fd = -1;
+    bound = 0;
+  }
+
+  static bool question(const uint8_t *q, size_t length, bool &unicast) {
+    if (length<29 || q[2]&0xf8) return false;
+    size_t pos=12;
+    bool matched=false;
+    for (unsigned left=q[4]*256u+q[5];left;--left) {
+      size_t start=pos;
+      while (pos<length && q[pos] && q[pos]<=63) pos+=1+q[pos];
+      if (pos>=length) break;
+      if ((q[pos]&192)==192 && pos+1<length) {
+        size_t target=(q[pos]&63)*256u+q[pos+1];
+        if (pos==start && target<start) start=target;
+        pos+=2;
+      } else if (q[pos]==0) pos++;
+      else break;
+      if (pos+4>length) break;
+      if (start+13<=length && !strncasecmp((const char*)q+start,"\005solar\005local",12) &&
+          !q[start+12] && !q[pos] && (q[pos+1]==1 || q[pos+1]==255) &&
+          !(q[pos+2]&127) && q[pos+3]==1) {
+        matched=true;
+        unicast=q[pos+2]&128;
+      }
+      pos+=4;
+    }
+    return matched;
+  }
+
+  void poll(uint32_t ip) {
+    if (millis()-checked < 50) return;
+    checked=millis();
+    if (bound!=ip) stop();
+    if (!ip || (fd<0 && !join(ip))) return;
+    sockaddr_in peer{};
+    socklen_t len=sizeof(peer);
+    uint8_t q[512];
+    int n=recvfrom(fd,q,sizeof(q),MSG_DONTWAIT,(sockaddr*)&peer,&len);
+    bool unicast=false;
+    if (n<=0 || !question(q,n,unicast)) return;
+    uint8_t response[39]={0,0,132,0,0,0,0,1,0,0,0,0,
+      5,'s','o','l','a','r',5,'l','o','c','a','l',0,0,1,128,1,0,0,0,30,0,4};
+    memcpy(response+35,&ip,4);
+    if (peer.sin_port!=htons(port)) {
+      response[0]=q[0];
+      response[1]=q[1];
+      response[27]=0;
+    } else if (!unicast) peer=endpoint(htonl(0xe00000fb));
+    sendto(fd,response,sizeof(response),0,(sockaddr*)&peer,sizeof(peer));
+  }
+};

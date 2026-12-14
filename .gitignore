@@ -1,0 +1,11 @@
+.pio/
+.git/
+.venv/
+__pycache__/
+*.pre-*
+*.bin
+*.elf
+*.map
+*.log
+.DS_Store
+/variants/sq6rt/Access.h

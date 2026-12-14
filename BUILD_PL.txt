@@ -1,0 +1,8 @@
+Baza https://github.com/meshcore-dev/MeshCore
+Commit 0ec908371c9e3e6c9244edff323990cfcf794a88, repeater v1.19.0
+Zmiany w variants/sq6rt i domyślne AF=9 w examples/simple_repeater/MyMesh.cpp.
+RadioLib 7.8.1. Arduino-ESP32 2.0.17. PlatformIO espressif32 6.11.0.
+https://github.com/espressif/arduino-esp32/tree/2.0.17
+Źródła wymaganych bibliotek projektu są lokalnie w lib. Pominięto testy i dokumentację.
+Zmieniono deklaracje zależności CayenneLPP oraz RTClib w celu lokalnej kompilacji.
+W katalogu source uruchom python3 makepanel.py po zmianach panel.html, następnie pio run -e SQ6RT_C3_E22P. Użyto Arduino-ESP32 2.0.17, PlatformIO espressif32 6.11.0 z LTO, NimBLE-Arduino i TBPubSubClient. Obraz aplikacji to .pio/build/SQ6RT_C3_E22P/firmware.bin. Sprawdź rzeczywisty rozmiar do 1310720 B oraz SHA-256. Wariant do aktualizacji istniejącego węzła, wymaga systemu SPIFFS z tożsamością. Przed kompilacja uruchom python3 generate-access.py (tworzy prywatny klucz startowy, ignorowany przez Git). Wersja v6.2 niezweryfikowana na sprzecie; RF zglaszal blad -707.
