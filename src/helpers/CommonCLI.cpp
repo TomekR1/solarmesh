@@ -700,9 +700,9 @@ void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* rep
   if (memcmp(config, "allow.read.only", 15) == 0) {
     sprintf(reply, "> %s", _prefs->allow_read_only ? "on" : "off");
   } else if (memcmp(config, "flood.advert.interval", 21) == 0) {
-    sprintf(reply, "> %d", ((uint32_t) _prefs->flood_advert_interval));
+    sprintf(reply, "> %d", ((int) _prefs->flood_advert_interval));
   } else if (memcmp(config, "advert.interval", 15) == 0) {
-    sprintf(reply, "> %d", ((uint32_t) _prefs->advert_interval) * 2);
+    sprintf(reply, "> %d", ((int) _prefs->advert_interval) * 2);
   } else if (memcmp(config, "advert.loc", 10) == 0) {
     switch (_prefs->advert_loc_policy) {
       case ADVERT_LOC_NONE:
@@ -735,11 +735,11 @@ void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* rep
   } else if (memcmp(config, "lon", 3) == 0) {
     sprintf(reply, "> %s", StrHelper::ftoa(_prefs->node_lon));
   } else if (memcmp(config, "flood.max.advert", 16) == 0) {
-    sprintf(reply, "> %d", (uint32_t)_prefs->flood_max_advert);
+    sprintf(reply, "> %d", (int)_prefs->flood_max_advert);
   } else if (memcmp(config, "flood.max.unscoped", 18) == 0) {
-    sprintf(reply, "> %d", (uint32_t)_prefs->flood_max_unscoped);
+    sprintf(reply, "> %d", (int)_prefs->flood_max_unscoped);
   } else if (memcmp(config, "flood.max", 9) == 0) {
-    sprintf(reply, "> %d", (uint32_t)_prefs->flood_max);
+    sprintf(reply, "> %d", (int)_prefs->flood_max);
   } else if (memcmp(config, "owner.info", 10) == 0) {
     auto start = reply;
     *reply++ = '>';

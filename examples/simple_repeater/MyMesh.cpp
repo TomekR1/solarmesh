@@ -1,6 +1,6 @@
 #ifdef SQ6RT_SERVICE
 #include <Manage.h>
-#include <Access.h>
+#include <HomeWifi.h>
 #endif
 #include "MyMesh.h"
 #include <algorithm>
@@ -298,6 +298,9 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
   // memcpy(reply_data, &now, 4);   // response packets always prefixed with timestamp
   memcpy(reply_data, &sender_timestamp, 4); // reflect sender_timestamp back in response packet (kind of like a 'tag')
 
+#ifdef SQ6RT_SERVICE
+  if (sender->permissions == HOME_WIFI && (!payload_len || payload[0] != REQ_TYPE_GET_STATUS)) return 0;
+#endif
   if (payload[0] == REQ_TYPE_GET_STATUS) {  // guests can also access this now
     RepeaterStats stats;
     stats.batt_milli_volts = board.getBattMilliVolts();
@@ -793,12 +796,20 @@ void MyMesh::onAdvertRecv(mesh::Packet *packet, const mesh::Identity &id, uint32
                           const uint8_t *app_data, size_t app_data_len) {
   mesh::Mesh::onAdvertRecv(packet, id, timestamp, app_data, app_data_len); // chain to super impl
 
+#ifdef SQ6RT_SERVICE
+  if(!isShare(packet)){
+    AdvertDataParser a(app_data,app_data_len);
+    if(a.isValid())stationSeen(id.pub_key,a.getName(),timestamp,
+      a.hasLatLon()?a.getIntLat():0,a.hasLatLon()?a.getIntLon():0,packet->getPathHashCount(),a.getType());
+  }
+#endif
   // if this a zero hop advert (and not via 'Share'), add it to neighbours
   if (packet->getPathHashCount() == 0 && !isShare(packet)) {
     AdvertDataParser parser(app_data, app_data_len);
 
 #ifdef SQ6RT_SERVICE
-    if (parser.isValid()) roofNeighbour(id.pub_key,parser.getName(),packet->rxDbm,packet->getSNR());
+    if (parser.isValid()) roofNeighbour(id.pub_key,parser.getName(),packet->rxDbm,packet->getSNR(),
+        parser.hasLatLon()?parser.getIntLat():0,parser.hasLatLon()?parser.getIntLon():0);
 #endif
     if (parser.isValid() && parser.getType() == ADV_TYPE_REPEATER) { // just keep neigbouring Repeaters
       putNeighbour(id, timestamp, packet->getSNR());
@@ -815,7 +826,12 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
   }
   ClientInfo* client = acl.getClientByIdx(i);
 
-  if (type == PAYLOAD_TYPE_REQ) { // request (from a Known admin client!)
+#ifdef SQ6RT_SERVICE
+  const bool home = client->permissions == HOME_WIFI;
+#else
+  constexpr bool home = false;
+#endif
+  if (type == PAYLOAD_TYPE_REQ) { // known client
     uint32_t timestamp;
     memcpy(&timestamp, data, 4);
 
@@ -845,7 +861,7 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
     } else {
       MESH_DEBUG_PRINTLN("onPeerDataRecv: possible replay attack detected");
     }
-  } else if (type == PAYLOAD_TYPE_TXT_MSG && len > 5 && client->isAdmin()) { // a CLI command
+  } else if (type == PAYLOAD_TYPE_TXT_MSG && len > 5 && (client->isAdmin() || home)) { // a CLI command
     uint32_t sender_timestamp;
     memcpy(&sender_timestamp, data, 4); // timestamp (by sender's RTC clock - which could be wrong)
     uint8_t flags = (data[4] >> 2);        // message attempt number, and other flags
@@ -890,7 +906,12 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
       } else {
 #ifdef SQ6RT_SERVICE
         const char *action = strlen(command)>4 && command[2]=='|' ? command+3 : command;
-        if (strcmp(action,"svc ping")==0) {
+        if (home) {
+          if (!homeAction(action)) return;
+          size_t prefix=action-command;
+          memcpy(reply,command,prefix);
+          if (!serviceAdmin(action,reply+prefix)) return;
+        } else if (strcmp(action,"svc ping")==0) {
           size_t prefix=action-command;
           memcpy(reply,command,prefix);
           probeHome(client,secret,reply+prefix);
@@ -1057,7 +1078,12 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   StrHelper::strncpy(_prefs.node_name, ADVERT_NAME, sizeof(_prefs.node_name));
   _prefs.node_lat = ADVERT_LAT;
   _prefs.node_lon = ADVERT_LON;
+#ifdef SQ6RT_SERVICE
+  // Upgrade only. Load the saved password below. No reusable compiled password.
+  memset(_prefs.password,0,sizeof(_prefs.password));
+#else
   StrHelper::strncpy(_prefs.password, ADMIN_PASSWORD, sizeof(_prefs.password));
+#endif
   _prefs.freq = LORA_FREQ;
   _prefs.sf = LORA_SF;
   _prefs.bw = LORA_BW;
@@ -1110,6 +1136,10 @@ void MyMesh::begin(FILESYSTEM *fs) {
   // load persisted prefs
   _cli.loadPrefs(_fs);
 #ifdef SQ6RT_SERVICE
+  if (!_prefs.password[0]) {
+    // No password in prefs: random local fallback, recover via USB "password".
+    snprintf(_prefs.password,sizeof(_prefs.password),"%08x%06x",esp_random(),esp_random()&0xffffff);
+  }
   if (_prefs.tx_power_dbm < -9 || _prefs.tx_power_dbm > 22) _prefs.tx_power_dbm=LORA_TX_POWER;
 #endif
   acl.load(_fs, self_id);
@@ -1142,10 +1172,20 @@ void MyMesh::begin(FILESYSTEM *fs) {
   }
 #endif
 
+#ifdef SQ6RT_SERVICE
+  int16_t profileStatus=radio_driver.configureBoot(_prefs.freq,_prefs.bw,_prefs.sf,_prefs.cr,
+                                                   _prefs.tx_power_dbm,_prefs.rx_boosted_gain);
+  if (profileStatus) {
+    Serial.printf("RF saved profile failed %d\n",profileStatus);
+    serviceFault("PROFILE");
+    return;
+  }
+#else
   radio_driver.setParams(_prefs.freq, _prefs.bw, _prefs.sf, _prefs.cr);
   radio_driver.setTxPower(_prefs.tx_power_dbm);
 
   radio_driver.setRxBoostedGainMode(_prefs.rx_boosted_gain);
+#endif
   MESH_DEBUG_PRINTLN("RX Boosted Gain Mode: %s",
                      radio_driver.getRxBoostedGainMode() ? "Enabled" : "Disabled");
 
@@ -1286,7 +1326,7 @@ void MyMesh::formatNeighborsReply(char *reply) {
 
     // add next neighbour
     uint32_t secs_ago = getRTCClock()->getCurrentTime() - neighbour->heard_timestamp;
-    sprintf(dp, "%s:%d:%d", hex, secs_ago, neighbour->snr);
+    sprintf(dp, "%s:%u:%d", hex, unsigned(secs_ago), int(neighbour->snr));
     while (*dp)
       dp++; // find end of string
   }
@@ -1549,3 +1589,38 @@ bool MyMesh::hasPendingWork() const {
 #endif
   return _mgr->getOutboundTotal() > 0;
 }
+
+#ifdef SQ6RT_SERVICE
+#include <new>
+#include <memory>
+// Invoked on the mesh loop only, after panel authentication.
+int MyMesh::webRoles(const String& body,String& rows) {
+  if (!_fs || !rows.reserve(70*MAX_CLIENTS)) return 503;
+  if (body!="list") {
+    const char* text=body.c_str();
+    if(body.length()!=65 || strlen(text)!=65 ||
+       strspn(text+1,"0123456789abcdefABCDEF")!=64)return 400;
+    int role=text[0]=='A'?3:text[0]=='W'?HOME_WIFI:text[0]=='D'?0:-1;
+    uint8_t key[32],zero[32]={};
+    if(role<0 || !mesh::Utils::fromHex(key,32,text+1) ||
+       !memcmp(key,zero,32) || !memcmp(key,self_id.pub_key,32))return 400;
+    auto existing=acl.getClient(key,32);
+    if(!existing && !role)return 404;
+    if(!existing && acl.getNumClients()>=MAX_CLIENTS)return 409;
+    std::unique_ptr<ClientACL> copy(new(std::nothrow) ClientACL(acl));
+    if(!copy)return 503;
+    if(!copy->applyPermissions(self_id,key,32,role))return 409;
+    if(role && !memcmp(copy->getClient(key,32)->shared_secret,zero,32))return 400;
+    if(!copy->commitList(_fs))return 507;
+    acl=*copy;
+    dirty_contacts_expiry=0;
+  }
+  for(int i=0;i<acl.getNumClients();++i){
+    auto c=acl.getClientByIdx(i);
+    if(!c->permissions || c->shared_login) continue;
+    char hex[65];mesh::Utils::toHex(hex,c->id.pub_key,32);
+    rows+=unsigned(c->permissions);rows+=' ';rows+=hex;rows+='\n';
+  }
+  return 200;
+}
+#endif

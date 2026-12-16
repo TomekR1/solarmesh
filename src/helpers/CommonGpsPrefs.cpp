@@ -135,11 +135,11 @@ bool CommonGpsPrefs::handleCommand(const char* command, SensorManager& sensors, 
       char pos[40];
       snprintf(pos, sizeof(pos), "%.6f, %.6f", latitude / 1e6, longitude / 1e6);
       if (location->isValid()) {
-        snprintf(reply, 160, "> Fix (%d sat): %s", location->satellitesCount(), pos);
+        snprintf(reply, 160, "> Fix (%d sat): %s", int(location->satellitesCount()), pos);
       } else {
         char age[12];
         formatDuration(age, sizeof(age), location->getLastFixAge());
-        snprintf(reply, 160, "> Fix %s ago (%d sat)%s%s: %s", age, location->satellitesCount(),acq[0] ? ", " : "", acq, pos);
+        snprintf(reply, 160, "> Fix %s ago (%d sat)%s%s: %s", age, int(location->satellitesCount()),acq[0] ? ", " : "", acq, pos);
       }
     }
     return true;

@@ -6,10 +6,10 @@
 class ArduinoSerialInterface : public BaseSerialInterface {
   bool _isEnabled;
   uint8_t _state;
-  uint16_t _frame_len;
-  uint16_t rx_len;
-  Stream* _serial;
-  uint8_t rx_buf[MAX_FRAME_SIZE];
+  uint16_t _frame_len{};
+  uint16_t rx_len{};
+  Stream* _serial{};
+  uint8_t rx_buf[MAX_FRAME_SIZE]{};
 
 public:
   ArduinoSerialInterface() { _isEnabled = false; _state = 0; }

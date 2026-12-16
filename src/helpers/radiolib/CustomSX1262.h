@@ -53,6 +53,10 @@ class CustomSX1262 : public SX1262 {
       if (spi) spi->begin(P_LORA_SCLK, P_LORA_MISO, P_LORA_MOSI);
     #endif
   #endif
+#ifdef SQ6RT_SERVICE
+      extern bool sq6rtBegin(CustomSX1262&,float,uint8_t,bool);
+      return sq6rtBegin(*this,tcxo,cr,useRegulatorLDO);
+#else
       int status = begin(LORA_FREQ, LORA_BW, LORA_SF, cr, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, LORA_TX_POWER, 16, tcxo, useRegulatorLDO);
       // if radio init fails with -707/-706, try again with tcxo voltage set to 0.0f
       if (status == RADIOLIB_ERR_SPI_CMD_FAILED || status == RADIOLIB_ERR_SPI_CMD_INVALID) {
@@ -77,6 +81,7 @@ class CustomSX1262 : public SX1262 {
   #ifdef SX126X_RX_BOOSTED_GAIN
       setRxBoostedGainMode(SX126X_RX_BOOSTED_GAIN);
   #endif
+#endif
   #if defined(SX126X_RXEN) || defined(SX126X_TXEN)
     #ifndef SX126X_RXEN
       #define SX126X_RXEN RADIOLIB_NC

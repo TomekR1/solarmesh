@@ -1,13 +1,18 @@
 #include "Manage.h"
 #include "Energy.h"
+#include "Stations.h"
 #include "../../examples/simple_repeater/MyMesh.h"
 #include <Preferences.h>
 #include <esp_task_wdt.h>
+#include <esp_timer.h>
 #include <esp_ota_ops.h>
 #include <WebServer.h>
 #include <PubSubClient.h>
 #include <mbedtls/gcm.h>
 #include <StreamString.h>
+#include <esp_sntp.h>
+#include <atomic>
+static std::atomic<bool> synced{false};
 extern MyMesh the_mesh;
 extern RADIO_CLASS radio;
 extern WebServer &roofServer();
@@ -16,11 +21,20 @@ extern "C" bool verifyRollbackLater() {return true;}
 
 namespace {
 struct Meter {
-  int sda,scl,shunt,alarm;
-} meter{20,21,50,3300};
+  int shunt[3]={50,50,50};
+  int alarm=3300;
+  bool confirmed=false;
+} meter;
+struct Reading {
+  uint32_t at,sequence;
+  uint16_t bus[3],shunt[3];
+  int state;
+};
+QueueHandle_t measurements;
+std::atomic<bool> polling{false};
 Rail rails[3];
 uint32_t gaps;
-bool configured;
+
 int sensorState;
 float volts,amps,minV,maxA,mAh,wh;
 uint16_t powerTable[32]{};
@@ -30,8 +44,11 @@ bool lowBattery;
 bool sample;
 uint32_t lastMeasure;
 uint32_t broker;
+// Epoch changes at boot and whenever the energy accumulators are cleared.
+uint32_t meterEpoch;
+uint64_t measuredMs;
 QueueHandle_t reports;
-struct Report {uint32_t ip; char payload[480];};
+struct Report {uint32_t ip; char payload[576];};
 void publisher(void*) {
   Report message;
   for (;;) {
@@ -40,7 +57,7 @@ void publisher(void*) {
     PubSubClient client(socket);
     client.setServer(IPAddress(message.ip),1883);
     client.setSocketTimeout(2);
-    if (client.setBufferSize(128,560) && client.connect("SQ6RT-Solar")) {
+    if (client.setBufferSize(128,640) && client.connect("SQ6RT-Solar")) {
       client.publish("sq6rt/solar/state",message.payload,true);
       client.disconnect();
     }
@@ -51,7 +68,7 @@ void measure();
 void loadMeter();
 RTC_NOINIT_ATTR uint32_t retry;
 constexpr uint32_t retryMagic=0x5a6e1101;
-bool ready,pending,online;
+bool ready,pending,online,checkedRx;
 uint32_t relayed,attempts,acks,waiting,probeStart,rtt;
 int lastSignal;
 float lastSnr;
@@ -64,7 +81,7 @@ struct Hour {
 };
 Hour hours[24];
 Period6 per[24];
-struct Point6 {uint32_t at; uint16_t mv[3]; int16_t ma10[3];};
+struct Point6 {uint32_t at; uint16_t mv[3]; int32_t ma10[3];};
 Point6 recent[120];
 unsigned cursor6;
 struct Day6 {uint32_t ms;double pv,load,in,out;};
@@ -73,20 +90,81 @@ unsigned day6,hour6;
 
 unsigned head;
 uint32_t hourAt;
+// Two independent snapshots. Never write the last known good copy.
+struct Snapshot {
+  uint32_t version,seq,minuteMs,index,day,hour;
+  Hour buckets[24];
+  Period6 stats[24];
+  Day6 days[7];
+  int shunts[3];
+  uint32_t checksum;
+  uint32_t crc() const { return historyCRC(this,offsetof(Snapshot,checksum)); }
+  bool valid() const {
+    return version==0x6301 && index<24 && hour<24 && day<7 &&
+      minuteMs<3600000 && checksum==crc() && !memcmp(shunts,meter.shunt,sizeof(shunts));
+  }
+};
+const char* files[]={"/energy0.dat","/energy1.dat"};
+uint32_t generation,lastSave;
+int saveStatus;
+bool readHistory(Snapshot& x,int i) {
+  if (!SPIFFS.exists(files[i])) return false;
+  File f=SPIFFS.open(files[i],"r");
+  return f && f.size()==sizeof(x) && f.read(reinterpret_cast<uint8_t*>(&x),sizeof(x))==sizeof(x) &&
+         x.valid() && (x.seq&1)==i;
+}
+void restoreHistory() {
+  std::unique_ptr<Snapshot> buf(new(std::nothrow) Snapshot);
+  if (!buf) {saveStatus=-1;return;}
+  auto& x=*buf;
+  for (int i=0;i<2;++i) {
+    if (!readHistory(x,i) || x.seq<=generation) continue;
+    generation=x.seq;
+    head=x.index;day6=x.day;hour6=x.hour;
+    hourAt=millis()-x.minuteMs;
+    memcpy(hours,x.buckets,sizeof(hours));
+    memcpy(per,x.stats,sizeof(per));
+    memcpy(days6,x.days,sizeof(days6));
+    saveStatus=1;
+  }
+}
+void checkpoint() {
+  if (!ready || pending || roofUploading() || millis()-lastSave<1800000 ||
+      !radio_driver.isInRecvMode() || digitalRead(P_LORA_DIO_1) || digitalRead(P_LORA_BUSY)) return;
+  lastSave=millis();
+  saveStatus=-1;
+  if (SPIFFS.totalBytes()<SPIFFS.usedBytes()+65536) return;
+  std::unique_ptr<Snapshot> buf(new(std::nothrow) Snapshot{});
+  if (!buf) return;
+  auto& x=*buf;
+  x.version=0x6301; x.seq=generation+1; x.minuteMs=lastSave-hourAt;
+  x.index=head; x.day=day6; x.hour=hour6;
+  memcpy(x.buckets,hours,sizeof(hours));
+  memcpy(x.stats,per,sizeof(per));
+  memcpy(x.days,days6,sizeof(days6));
+  memcpy(x.shunts,meter.shunt,sizeof(meter.shunt));
+  x.checksum=x.crc();
+  int i=x.seq&1;
+  File f=SPIFFS.open(files[i],"w");
+  if (!f || f.write((uint8_t*)&x,sizeof(x))!=sizeof(x)) return;
+  f.close();
+  if (readHistory(x,i) && x.seq==generation+1) {generation=x.seq;saveStatus=1;}
+}
 struct Peer {
   char key[9],name[32];
-  int dbm;
-  float snr;
+  int8_t snr4;
+  int16_t dbm;
   uint32_t count,seen;
+  int32_t lat,lon;
 };
 Peer peers[50];
 struct Journal {unsigned next; char rows[12][48];} journal;
 void record(const char *event,int code) {
   Preferences store;
   if (!store.begin("roof")) return;
-  if (!journal.next && store.getBytesLength("events")==sizeof(journal))
+  if (!journal.next && store.isKey("events") && store.getBytesLength("events")==sizeof(journal))
     store.getBytes("events",&journal,sizeof(journal));
-  snprintf(journal.rows[journal.next++%12],48,"%lu / %lus  %s %d", (unsigned long)time(nullptr),millis()/1000,event,code);
+  snprintf(journal.rows[journal.next++%12],48,"%lu / %lus  %s %d", (unsigned long)(synced?time(nullptr):0),millis()/1000,event,code);
   store.putBytes("events",&journal,sizeof(journal));
 }
 void rollback() {
@@ -97,24 +175,48 @@ void rollback() {
 }
 }
 void roofBoot() {
+  sntp_set_time_sync_notification_cb([](timeval*){ synced=true; });
   esp_task_wdt_init(60,true);
   esp_task_wdt_add(nullptr);
   esp_ota_img_states_t state;
   pending=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY;
   if (esp_reset_reason()==ESP_RST_POWERON) retry=0;
   record("boot",esp_reset_reason());
-  loadMeter();
+  resumeAfterUpdate();
 }
-void roofReady(){ready=true;}
+void roofReady(){ready=true;loadMeter();}
+bool roofPending(){return pending;}
+bool radioChecked(){return ready && checkedRx;}
+bool meterBusy(){return polling.load();}
 void roofFault(const char *reason) {
   record(reason,0);
   rollback();
-  if (retry!=retryMagic && strcmp(reason,"SPIFFS") && strcmp(reason,"IDENTITY")) {
+  if (!roofUploading() && strcmp(reason,"PROFILE") && strcmp(reason,"INIT") && retry!=retryMagic && strcmp(reason,"SPIFFS") && strcmp(reason,"IDENTITY")) {
     retry=retryMagic;
     delay(150);
     ESP.restart();
   }
   ready=false;
+}
+static Stations stations;
+static const char path1000[]="/spiffs/stations.v1";
+void stationSeen(const uint8_t *key,const char *name,uint32_t stamp,int32_t lat,int32_t lon,uint8_t hops,uint8_t type){
+  stations.offer(key,name,stamp,lat,lon,hops,type);
+}
+static void saveStations(){
+  static uint32_t due;
+  if(!stations.pending()){due=0;return;}
+  if((due && int32_t(millis()-due)<0) || roofUploading() ||
+     digitalRead(P_LORA_DIO_1)||digitalRead(P_LORA_BUSY)||!radio_driver.isInRecvMode())return;
+  due=millis()+50;
+  if(stations.loaded && SPIFFS.totalBytes()<SPIFFS.usedBytes()+98304){
+    ++stations.errors;due=millis()+60000;return;
+  }
+  FILE *fp=fopen(path1000,"r+b");
+  if(!fp&&errno==ENOENT)fp=fopen(path1000,"w+b");
+  bool ok=fp&&stations.step(fp);
+  if(fp&&fclose(fp))ok=false;
+  if(!ok){++stations.errors;due=millis()+30000;}
 }
 void roofTick() {
   static uint32_t fed;
@@ -125,16 +227,32 @@ void roofTick() {
     hours[head]={};per[head]={};
     if(++hour6==24){hour6=0;day6=(day6+1)%7;days6[day6]={};}
   }
-  measure();
-  if (!ready) return;
-  if (pending && millis()>120000) {rollback();serviceFault("OTA");return;}
-  if (millis()>60000 && (pending || retry==retryMagic) && radio_driver.isInRecvMode() &&
-      !digitalRead(P_LORA_BUSY) && (radio.getStatus() & 0x70)==RADIOLIB_SX126X_STATUS_MODE_RX) {
-    if (pending && esp_ota_mark_app_valid_cancel_rollback()!=ESP_OK) return;
-    if (pending) record("OTA OK",0);
-    pending=false;
-    retry=0;
+  static bool meterStarted;
+  if (!meterStarted && millis()>=5000) {
+    if (!ready && !measurements) loadMeter();
+    meterStarted=true;
   }
+  if (meterStarted) {measure();checkpoint();}
+  if (!ready) return;
+  if (pending && millis()>120000) {serviceFault("OTA");return;}
+  static uint32_t checked;
+  static uint8_t rxChecks;
+  if (!checkedRx && millis()-checked>=1000 && (!(pending || retry==retryMagic) || millis()>=60000)) {
+    checked=millis();
+    if (radio_driver.isInRecvMode() && !digitalRead(P_LORA_DIO_1) && !digitalRead(P_LORA_BUSY)) {
+      if ((radio.getStatus() & 0x70)==RADIOLIB_SX126X_STATUS_MODE_RX) ++rxChecks;
+      else rxChecks=0;
+      if (rxChecks>=3) {
+        if (pending && esp_ota_mark_app_valid_cancel_rollback()!=ESP_OK) return;
+        checkedRx=true;
+        finishResume();
+        if (pending) record("OTA OK",0);
+        pending=false;
+        retry=0;
+      }
+    }
+  }
+  if(checkedRx&&!pending)saveStations();
   hours[head].noise=radio_driver.getNoiseFloor();
   if (waiting && millis()-probeStart>30000) waiting=0;
 }
@@ -152,13 +270,14 @@ void roofSent(bool forwarded) {
   hours[head].tx++;
   if (forwarded) {relayed++; hours[head].forward++;}
 }
-void roofNeighbour(const uint8_t *key,const char *name,int dbm,float snr) {
+void roofNeighbour(const uint8_t *key,const char *name,int dbm,float snr,int32_t lat,int32_t lon) {
   char id[10];
   mesh::Utils::toHex(id,key,4);
   Peer *slot=peers;
+  const uint32_t now=millis();
   for (auto &p:peers) {
     if (!strcmp(id,p.key)) {slot=&p;break;}
-    if (!p.count || millis()-p.seen>millis()-slot->seen) slot=&p;
+    if (slot->count && (!p.count || now-p.seen>now-slot->seen)) slot=&p;
   }
   if (strcmp(slot->key,id)) slot->count=0;
   strcpy(slot->key,id);
@@ -166,8 +285,11 @@ void roofNeighbour(const uint8_t *key,const char *name,int dbm,float snr) {
   for (char &c:slot->name) if (c=='|' || c=='\n' || c=='\r') c=' ';
   slot->count++;
   slot->dbm=dbm;
-  slot->snr=snr;
-  slot->seen=millis();
+  slot->snr4=int8_t(snr*4);
+  slot->seen=now;
+  const bool located=lat>=-90000000 && lat<=90000000 && lon>=-180000000 && lon<=180000000;
+  slot->lat=located?lat:0;
+  slot->lon=located?lon:0;
 }
 void MyMesh::probeHome(ClientInfo *client,const uint8_t *secret,char *reply) {
   if (waiting) {strcpy(reply,"Pending");return;}
@@ -178,7 +300,7 @@ void MyMesh::probeHome(ClientInfo *client,const uint8_t *secret,char *reply) {
   strcpy((char*)data+5,"SQ6RT ping");
   auto pkt=createDatagram(PAYLOAD_TYPE_TXT_MSG,client->id,secret,data,15);
   if (!pkt) {strcpy(reply,"Queue full");return;}
-  mesh::Utils::sha256((uint8_t*)&waiting,4,data,15,self_id.pub_key,PUB_KEY_SIZE);
+  mesh::Utils::sha256(reinterpret_cast<uint8_t*>(&waiting),4,data,15,self_id.pub_key,PUB_KEY_SIZE);
   attempts++;
   probeStart=millis();
   sendZeroHop(pkt,1000);
@@ -207,44 +329,82 @@ bool reg16(uint8_t reg,uint16_t &out) {
   out=uint16_t(Wire.read())<<8; out|=Wire.read();
   return true;
 }
+// Only this worker owns Wire. A stuck or absent meter must not stall LoRa.
+void pollMeter(void*) {
+  const uint32_t now=millis();
+  if (now<5000) vTaskDelay(pdMS_TO_TICKS(5000-now));
+  bool wire=false,configured=false;
+  unsigned failures=0;
+  uint32_t sequence=0;
+  for (;;) {
+    polling=true;
+    Reading r{};
+    r.state=1;
+    uint16_t id,conf;
+    if (!wire) {
+      wire=Wire.begin(20,21,100000);
+      if (wire) Wire.setTimeOut(12);
+    }
+    if (wire) {
+      bool present=configured;
+      if (!configured) {
+        Wire.beginTransmission(0x40);
+        present=Wire.endTransmission(true)==0 && reg16(0xfe,id) && id==0x5449 &&
+                reg16(0xff,id) && id==0x3220;
+      }
+      if (present && reg16(0,conf)) {
+        if (!configured || conf!=0x7727) {
+          Wire.beginTransmission(0x40);
+          Wire.write(0);Wire.write(0x77);Wire.write(0x27);
+          if (!Wire.endTransmission()) r.state=2;
+        } else {
+          r.state=0;
+          for (int i=0;i<3;i++) {
+            if (!reg16(1+i*2,r.shunt[i]) || !reg16(2+i*2,r.bus[i])) {r.state=1;break;}
+            if (!Rail::ok(r.bus[i],r.shunt[i])) {r.state=3+i;break;}
+          }
+          if (!r.state && r.bus[1]<500) r.state=6;
+        }
+      }
+    }
+    configured=r.state!=1;
+    if (configured) failures=0; else if (failures<7) ++failures;
+    r.at=millis();
+    r.sequence=++sequence;
+    xQueueOverwrite(measurements,&r);
+    polling=false;
+    vTaskDelay(pdMS_TO_TICKS(configured ? 1000 : failures>=7 ? 300000u : sensorRetry(failures)));
+  }
+}
 void measure() {
-  if (!meter.shunt || millis()-lastMeasure<(configured ? 1000u : 10000u)) return;
-  uint32_t elapsed=millis()-lastMeasure;
-  lastMeasure=millis();
-  const bool previous=sample;
-  sample=false;
-  uint16_t bus[3],shunt[3],id,conf;
-  sensorState=1;
-  if (!configured) {
-    Wire.beginTransmission(0x40);
-    if (Wire.endTransmission(true)!=0) { ++gaps; return; }
-  }
-  if (!reg16(0xfe,id) || id!=0x5449 || !reg16(0xff,id) || id!=0x3220 || !reg16(0,conf)) {
-    configured=false; ++gaps; return;
-  }
-  // 64 averages x 6 conversions at 1.1 ms, continuous.
-  if (!configured || conf!=0x7727) {
-    Wire.beginTransmission(0x40); Wire.write(0); Wire.write(0x77); Wire.write(0x27);
-    configured=Wire.endTransmission()==0;
-    sensorState=configured?2:1;
+  Reading r;
+  if (!measurements || !xQueueReceive(measurements,&r,0)) {
+    if (sample && millis()-lastMeasure>2500) {sample=false;sensorState=7;++gaps;}
     return;
   }
-  for(int i=0;i<3;i++) {
-    if(!reg16(1+i*2,shunt[i]) || !reg16(2+i*2,bus[i])) {++gaps; return;}
-    if(!Rail::ok(bus[i],shunt[i])) {sensorState=3+i; ++gaps; return;}
-  }
-  if(bus[1]<500) {sensorState=6; ++gaps; return;}
-  sensorState=0;
-  uint32_t dt=previous && elapsed<4000 ? elapsed : 0;
-  if(previous && !dt) ++gaps;
+  static uint32_t prior;
+  const uint32_t skipped=r.sequence-prior-1;
+  prior=r.sequence;
+  gaps+=skipped;
+  const bool previous=sample && !skipped;
+  sample=false;
+  sensorState=r.state;
+  if (r.state) {if (r.state!=2) ++gaps;return;}
+  if (millis()-r.at>2500) {sensorState=7;++gaps;return;}
+  uint32_t dt=coveredMs(previous,r.at-lastMeasure);
+  if (previous && !dt) ++gaps;
+  measuredMs+=dt;
+  lastMeasure=r.at;
+  auto bus=r.bus;
+  auto shunt=r.shunt;
   Hour &bucket=hours[head];
-  bucket.pvWh+=rails[0].update(bus[0],shunt[0],dt);
-  float delta=rails[1].update(bus[1],shunt[1],dt);
-  bucket.loadWh+=rails[2].update(bus[2],shunt[2],dt);
+  bucket.pvWh+=rails[0].update(bus[0],shunt[0],dt,meter.shunt[0]);
+  float delta=rails[1].update(bus[1],shunt[1],dt,meter.shunt[1]);
+  bucket.loadWh+=rails[2].update(bus[2],shunt[2],dt,meter.shunt[2]);
   per[head].push(rails,dt);
   auto &pt=recent[cursor6];
   pt.at=lastMeasure;
-  for(unsigned k=0;k<3;++k){pt.mv[k]=bus[k]&0xfff8;pt.ma10[k]=int16_t(shunt[k])/8*8;}
+  for(unsigned k=0;k<3;++k){pt.mv[k]=bus[k]&0xfff8;pt.ma10[k]=lroundf(rails[k].ma*10);}
   cursor6=(cursor6+1)%120;
   auto &day=days6[day6];
   day.ms+=dt;
@@ -272,27 +432,40 @@ void measure() {
 String summary() {
   char line[480];
   snprintf(line,sizeof(line),"%lu|%lu|%lu|%lu|%lu|%lu|%lu|%d|%d|%.2f|%d|%lu|%lu|%d|%.3f|%.2f|%.3f|%.3f|%.1f|%.2f|%.4f|%d|%d|%s",
-    millis()/1000,relayed,attempts,acks,rtt,the_mesh.getTotalAirTime(),the_mesh.getReceiveAirTime(),
+    (unsigned long)(esp_timer_get_time()/1000000), (unsigned long)relayed,(unsigned long)attempts,(unsigned long)acks,(unsigned long)rtt,the_mesh.getTotalAirTime(),the_mesh.getReceiveAirTime(),
     the_mesh.getNodePrefs()->tx_power_dbm,lastSignal,lastSnr,radio_driver.getNoiseFloor(),
-    (unsigned long)time(nullptr),ESP.getFreeHeap(),sample,volts,amps,volts*amps/1000,minV,maxA,mAh,wh,
+    (unsigned long)(synced?time(nullptr):0),ESP.getFreeHeap(),sample,volts,amps,volts*amps/1000,minV,maxA,mAh,wh,
     sample && lowBattery,pending,IPAddress(broker).toString().c_str());
   int index=the_mesh.getNodePrefs()->tx_power_dbm+9;
   char extra[128];
-  snprintf(extra,sizeof(extra),"|%u|%d|%d|%d|%d|%d|%u|%u",index>=0 && index<32 ? powerTable[index] : 0,
-    meter.shunt,meter.alarm,seenRx?int((millis()-lastRxMs)/1000):-1,
+  snprintf(extra,sizeof(extra),"|%u|%d|%d|%d|%d|%d|%u|%u",unsigned(index>=0 && index<32 ? powerTable[index] : 0),
+    meter.shunt[0],meter.alarm,seenRx?int((millis()-lastRxMs)/1000):-1,
     the_mesh.getNodePrefs()->advert_interval*2,online?WiFi.RSSI():0,
     radio_driver.getPacketsRecv(),radio_driver.getPacketsSent());
-  String result=String(line)+extra;
+  String result;
+  if (!result.reserve(800)) return String();
+  result=line;result+=extra;
   snprintf(line,sizeof(line),"|%d|%lu|%.5f|%.5f",sensorState,(unsigned long)gaps,rails[1].input,rails[1].output);
   result+=line;
   for(auto &r:rails){
     snprintf(line,sizeof(line),"|%.3f|%.1f|%.3f|%.5f|%.1f",r.v,r.ma,r.watts(),r.input-r.output,r.peak);
     result+=line;
   }
+  snprintf(line,sizeof(line),"|%d|%d|%d|%d|%s|%lu",meter.shunt[1],meter.shunt[2],
+    meter.confirmed,saveStatus,radioInfo(),(unsigned long)(sample?millis()-lastMeasure:0));
+  result+=line;
+  snprintf(line,sizeof(line),"|%u|%u|%u|%u",unsigned(ESP.getMinFreeHeap()),
+    unsigned(ESP.getMaxAllocHeap()),unsigned(uxTaskGetStackHighWaterMark(nullptr)),unsigned(esp_reset_reason()));
+  result+=line;
+  appendServiceCounters(line,sizeof(line));
+  result+=line;
+  // Elapsed operating time in this hour, also after loading a snapshot.
+  snprintf(line,sizeof(line),"|%lu",(unsigned long)(millis()-hourAt));
+  result+=line;
   return result;
 }
 void publish() {
-  if (!broker || !WiFi.isConnected()) return;
+  if (!broker || !WiFi.isConnected() || roofUploading()) return;
   if (!reports) {
     reports=xQueueCreate(1,sizeof(Report));
     if (!reports) return;
@@ -304,22 +477,36 @@ void publish() {
   }
   Report message{};
   message.ip=broker;
-  char power[302]=",\"valid\":false";
-  if(sample) snprintf(power,sizeof(power),",\"valid\":true,\"V\":%.3f,\"mA\":%.1f,\"Wh\":%.4f,\"low\":%d,\"pvV\":%.3f,\"pvMA\":%.1f,\"pvWh\":%.4f,\"loadV\":%.3f,\"loadMA\":%.1f,\"loadWh\":%.4f,\"inWh\":%.4f,\"outWh\":%.4f",
+  char power[342]=",\"valid\":false";
+  if(sample && millis()-lastMeasure<=2500) {
+    int n=snprintf(power,sizeof(power),",\"valid\":true,\"V\":%.3f,\"mA\":%.1f,\"Wh\":%.4f,\"low\":%d,\"pvV\":%.3f,\"pvMA\":%.1f,\"pvWh\":%.4f,\"loadV\":%.3f,\"loadMA\":%.1f,\"loadWh\":%.4f,\"inWh\":%.4f,\"outWh\":%.4f",
     volts,amps,wh,lowBattery,rails[0].v,rails[0].ma,rails[0].input-rails[0].output,
     rails[2].v,rails[2].ma,rails[2].input-rails[2].output,rails[1].input,rails[1].output);
-  snprintf(message.payload,sizeof(message.payload),"{\"rx\":%u,\"tx\":%u,\"forward\":%u,\"rssi\":%d,\"snr\":%.2f,\"fault\":%d,\"uptime\":%lu%s}",
-    radio_driver.getPacketsRecv(),radio_driver.getPacketsSent(),relayed,lastSignal,lastSnr,serviceFailed(),millis()/1000,power);
-  xQueueOverwrite(reports,&message);
+    if(n<0 || size_t(n)>=sizeof(power)) return;
+  }
+  int n=snprintf(message.payload,sizeof(message.payload),"{\"shunts_confirmed\":%d,\"rx\":%u,\"tx\":%u,\"forward\":%u,\"rssi\":%d,\"snr\":%.2f,\"fault\":%d,\"epoch\":%u,\"measured_ms\":%llu,\"uptime\":%lu%s}",
+    meter.confirmed,radio_driver.getPacketsRecv(),radio_driver.getPacketsSent(),relayed,lastSignal,lastSnr,serviceFailed(),unsigned(meterEpoch),(unsigned long long)measuredMs,(unsigned long)(esp_timer_get_time()/1000000),power);
+  if(n>0 && size_t(n)<sizeof(message.payload)) xQueueOverwrite(reports,&message);
 }
 void loadMeter(){
+  meterEpoch=esp_random()|1u;
   Preferences config;
-  if (config.begin("diag",true)) {
+  if (config.begin("diag")) {
     broker=config.getUInt("broker");
-    config.getBytes("rf",powerTable,sizeof(powerTable));
+    if (config.isKey("rf")) config.getBytes("rf",powerTable,sizeof(powerTable));
+    int values[3];
+    if (config.isKey("shunts") && config.getBytes("shunts",values,sizeof(values))==sizeof(values) &&
+        validShunt(values[0]) && validShunt(values[1]) && validShunt(values[2])) {
+      memcpy(meter.shunt,values,sizeof(values));meter.confirmed=true;
+    }
     meter.alarm=config.getUShort("batAlarm",3300);
   }
-  if(!Wire.begin(20,21,100000)){meter.shunt=0;sensorState=1;} else Wire.setTimeOut(12);
+  if (ready) restoreHistory();
+  measurements=xQueueCreate(1,sizeof(Reading));
+  if (!measurements || xTaskCreate(pollMeter,"ina3221",3072,nullptr,1,nullptr)!=pdPASS) {
+    if (measurements) vQueueDelete(measurements);
+    measurements=nullptr;sensorState=7;
+  }
 }
 bool cryptPrefs(bool encrypt,uint8_t *bytes,size_t size,uint8_t *iv,uint8_t *tag){
   uint8_t key[32];
@@ -370,7 +557,7 @@ bool importPrefs(String data){
 }
 void roofOnline(bool up){
   static uint32_t last;
-  if(up && !online) configTime(0,0,"pool.ntp.org","time.cloudflare.com");
+  if(up && !online) configTzTime("CET-1CEST,M3.5.0,M10.5.0/3","pool.ntp.org","time.cloudflare.com");
   if(up && (!online || millis()-last>=60000)) {
     publish();
     last=millis();
@@ -380,6 +567,34 @@ void roofOnline(bool up){
 void roofWeb(){
 
   auto &server=roofServer();
+  server.on("/stations",HTTP_GET,[](){
+    if(!roofAuth())return;
+    auto &web=roofServer();
+    int start=web.arg("from").toInt();
+    if(start<0||start>=1000){web.send(400);return;}
+    if(!stations.loaded||roofUploading()){web.send(503);return;}
+    FILE *fp=fopen(path1000,"rb");
+    if(!fp){web.send(503);return;}
+    String body;
+    char line[180];
+    snprintf(line,sizeof line,"%u|%u|%u\n",stations.count,stations.errors,stations.drops);
+    bool ok=body.reserve(3800)&&body.concat(line);
+    for(int i=start;ok&&i<start+20&&i<1000;i++){
+      Stations::Record r;
+      if(!stations.page(fp,i,r))continue;
+      char id[65];mesh::Utils::toHex(id,r.e.key,32);
+      snprintf(line,sizeof line,"%s|%s|%lu|%u|%u|%ld|%ld\n",id,r.e.name,
+         (unsigned long)r.e.stamp,r.e.hops,r.e.type,(long)r.e.lat,(long)r.e.lon);
+      ok=body.concat(line);
+    }
+    fclose(fp);
+    if(!ok){web.send(503);return;}
+    web.send(200,"text/plain",body);
+  });
+  server.on("/live",HTTP_GET,[](){
+    if (!roofAuth()) return;
+    roofServer().send(200,"text/plain",summary());
+  });
   server.on("/energy",HTTP_GET,[](){
     if(!roofAuth())return;
     auto &srv=roofServer();
@@ -416,21 +631,28 @@ void roofWeb(){
   });
   server.on("/diag",HTTP_GET,[](){
     if(!roofAuth()) return;
-    String body=summary()+"\n";
-    body.reserve(7200);
+    String body=summary();
+    // Reserve room only for occupied slots. Never serve a partial snapshot.
+    size_t capacity=4600;
+    for (const auto &p:peers) if(p.count) capacity+=(p.lat || p.lon)?100:80;
+    if (!body.length() || !body.reserve(capacity) || !body.concat('\n')) {roofServer().send(503);return;}
     char line[256];
     for(int age=23;age>=0;--age){
       const Hour &h=hours[(head+24-age)%24];
-      snprintf(line,sizeof(line),"H|%d|%u|%u|%u|%.1f|%.2f|%d|%u|%.3f|%.1f|%.5f|%.5f|%.5f|%.3f|%.3f|%.1f|%.1f|%.5f|%.5f\n",age,h.rx,h.tx,h.forward,
-         h.rx?float(h.dbm)/h.rx:0,h.rx?float(h.snr)/h.rx/4:0,h.noise,h.samples,h.samples?h.voltsSum/h.samples:0,h.peak,h.energy,h.pvWh,h.loadWh,h.samples?h.pvVolts/h.samples:0,h.samples?h.loadVolts/h.samples:0,h.pvPeak,h.loadPeak,h.inWh,h.outWh);
-      body+=line;
+      snprintf(line,sizeof(line),"H|%d|%u|%u|%u|%.1f|%.2f|%d|%u|%.3f|%.1f|%.5f|%.5f|%.5f|%.3f|%.3f|%.1f|%.1f|%.5f|%.5f|%lu\n",age,h.rx,h.tx,h.forward,
+         h.rx?float(h.dbm)/h.rx:0,h.rx?float(h.snr)/h.rx/4:0,h.noise,h.samples,h.samples?h.voltsSum/h.samples:0,h.peak,h.energy,h.pvWh,h.loadWh,h.samples?h.pvVolts/h.samples:0,h.samples?h.loadVolts/h.samples:0,h.pvPeak,h.loadPeak,h.inWh,h.outWh,(unsigned long)per[(head+24-age)%24].ms);
+      if(!body.concat(line)){roofServer().send(503);return;}
     }
     for (auto &p:peers) if(p.count) {
-      snprintf(line,sizeof(line),"P|%s|%s|%lu|%u|%d|%.2f\n",p.key,p.name,(millis()-p.seen)/1000,p.count,p.dbm,p.snr);
-      body+=line;
+      snprintf(line,sizeof(line),"P|%s|%s|%lu|%u|%d|%.2f\n",p.key,p.name,(millis()-p.seen)/1000,p.count,int(p.dbm),p.snr4*0.25);
+      if (p.lat || p.lon) {
+        size_t used=strlen(line)-1;
+        snprintf(line+used,sizeof(line)-used,"|%ld|%ld\n",(long)p.lat,(long)p.lon);
+      }
+      if(!body.concat(line)){roofServer().send(503);return;}
     }
     for(unsigned i=0;i<12 && i<journal.next;i++){
-      body+="E|"; body+=journal.rows[(journal.next-1-i)%12]; body+="\n";
+      if(!body.concat("E|") || !body.concat(journal.rows[(journal.next-1-i)%12]) || !body.concat('\n')){roofServer().send(503);return;}
     }
     roofServer().send(200,"text/plain",body);
   });
@@ -474,7 +696,7 @@ void roofWeb(){
     } else if(cmd.startsWith("rf ") && ready){
       int drive,mw;
       Preferences config;
-      if(sscanf(cmd.c_str(),"rf %d %d",&drive,&mw)==2 && drive>=-9 && drive<=22 &&
+      if(siscanf(cmd.c_str(),"rf %d %d",&drive,&mw)==2 && drive>=-9 && drive<=22 &&
           drive==the_mesh.getNodePrefs()->tx_power_dbm && mw>=0 && mw<=2000 && config.begin("diag")){
         uint16_t old=powerTable[drive+9];
         powerTable[drive+9]=mw;
@@ -489,9 +711,31 @@ void roofWeb(){
         ok=config.putUInt("broker",uint32_t(ip))==4;
         if(ok){broker=ip;publish();}
       }
+    } else if(cmd.startsWith("shunts ") && !pending && ready) {
+      int values[3];char extra;
+      Preferences pref;
+      if (siscanf(cmd.c_str(),"shunts %d %d %d%c",&values[0],&values[1],&values[2],&extra)==3 &&
+          validShunt(values[0]) && validShunt(values[1]) && validShunt(values[2]) && pref.begin("diag")) {
+        ok=pref.putBytes("shunts",values,sizeof(values))==sizeof(values);
+        if (ok) {
+          meter.confirmed=true;
+          if (memcmp(values,meter.shunt,sizeof(values))) {
+            memcpy(meter.shunt,values,sizeof(values));
+            for(auto& rail:rails) rail=Rail{};
+            for(auto& pt:recent) pt={};
+            for(auto& h:hours) h={};
+            for(auto& t:per) t={};
+            for(auto& d:days6) d={};
+            head=day6=hour6=cursor6=0; hourAt=millis(); minV=0;
+            meterEpoch=esp_random()|1u;measuredMs=0;
+            volts=amps=maxA=mAh=wh=0;
+            sample=false;lowBattery=false;saveStatus=0;lastSave=millis()-1800000;
+          }
+        }
+      }
     } else if(cmd.startsWith("alarm ") && !pending){
       int mv; char tail;
-      if(sscanf(cmd.c_str(),"alarm %d%c",&mv,&tail)==1 && (mv==0 || (mv>=2500 && mv<=4200))){
+      if(siscanf(cmd.c_str(),"alarm %d%c",&mv,&tail)==1 && (mv==0 || (mv>=2500 && mv<=4200))){
         Preferences pref;
         ok=pref.begin("diag") && pref.putUShort("batAlarm",mv)==2;
         if(ok){meter.alarm=mv;lowBattery=sample && volts*1000<mv;}
@@ -511,7 +755,7 @@ uint16_t roofBattery(){return sample ? uint16_t(volts*1000) : 0;}
 
 void roofPower(char *reply){
   if(!sample){snprintf(reply,150,"INA3221 no sample code %d",sensorState);return;}
-  snprintf(reply,150,"PV %.2fV %.0fmA %.2fWh BAT %.3fV %+.0fmA %+.2fWh%s OUT %.2fV %.0fmA %.2fWh",
+  snprintf(reply,150,"PV %.2fV %.0fmA %.2fWh BAT %.3fV %+.0fmA %+.2fWh%s OUT %.2fV %.0fmA %.2fWh%s",
     rails[0].v,rails[0].ma,rails[0].input-rails[0].output,volts,amps,wh,lowBattery?" LOW":"",
-    rails[2].v,rails[2].ma,rails[2].input-rails[2].output);
+    rails[2].v,rails[2].ma,rails[2].input-rails[2].output,meter.confirmed?"":" CHECK SHUNTS");
 }

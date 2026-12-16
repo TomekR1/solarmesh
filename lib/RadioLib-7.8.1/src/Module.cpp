@@ -418,7 +418,13 @@ int16_t Module::SPItransferStream(const uint8_t* cmd, uint8_t cmdLen, bool write
   if((state == RADIOLIB_ERR_NONE) && (this->spiConfig.parseStatusCb != nullptr) && (buffLen > this->spiConfig.statusPos)) {
     state = this->spiConfig.parseStatusCb(buffIn[this->spiConfig.statusPos]);
   }
-  
+#ifdef SQ6RT_SERVICE
+  if (cmdLen) {
+    extern void sq6rtTrace(uint8_t,uint8_t,int16_t);
+    sq6rtTrace(cmd[0],buffLen>this->spiConfig.statusPos ? buffIn[this->spiConfig.statusPos] : 0,state);
+  }
+#endif
+
   // copy the data
   if(!write) {
     // skip the status bytes if present

@@ -48,7 +48,7 @@ struct ClientInfo {
 #endif
 
 class ClientACL {
-  FILESYSTEM* _fs;
+  FILESYSTEM* _fs = nullptr;
   ClientInfo clients[MAX_CLIENTS];
   int num_clients;
 
@@ -59,6 +59,8 @@ public:
   }
   void load(FILESYSTEM* _fs, const mesh::LocalIdentity& self_id);
   void save(FILESYSTEM* _fs, bool (*filter)(ClientInfo*)=NULL);
+  bool writeList(FILESYSTEM*, const char*, bool (*filter)(ClientInfo*));
+  bool commitList(FILESYSTEM*);
   bool clear();
 
   ClientInfo* getClient(const uint8_t* pubkey, int key_len);

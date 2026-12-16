@@ -19,7 +19,7 @@
 
 class ESP32Board : public mesh::MainBoard {
 protected:
-  uint8_t startup_reason;
+  uint8_t startup_reason = BD_STARTUP_NORMAL;
   bool inhibit_sleep = false;
   static inline portMUX_TYPE sleepMux = portMUX_INITIALIZER_UNLOCKED;
 
@@ -200,7 +200,7 @@ public:
         return "SDIO reset";
       default:
         static char buf[40];
-        snprintf(buf, sizeof(buf), "Unknown reset reason (%d)", reason);
+        snprintf(buf, sizeof(buf), "Unknown reset reason (%u)", unsigned(reason));
         return buf;
     }
   }

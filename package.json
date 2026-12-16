@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "clean-css": "^5.3.3",
+    "playwright": "^1.66.0",
+    "terser": "^5.51.4"
+  }
+}

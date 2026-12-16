@@ -4,8 +4,8 @@
 // IPv4 mDNS responder for the single, fixed solar.local A record.
 class SolarName {
   int fd = -1;
-  uint32_t bound = 0;
-  uint32_t checked = 0;
+  uint32_t bound = 0, announced = 0;
+  uint32_t checked = 0, lastFailure = 0;
   static constexpr uint16_t port = 5353;
   static sockaddr_in endpoint(uint32_t address) {
     sockaddr_in dest{};
@@ -22,6 +22,8 @@ class SolarName {
     membership.imr_multiaddr.s_addr = htonl(0xe00000fb);
     membership.imr_interface.s_addr = ip;
     uint8_t ttl = 255;
+    int hops=255;
+    setsockopt(fd,IPPROTO_IP,IP_TTL,&hops,sizeof(hops));
     if (bind(fd,(sockaddr*)&local,sizeof(local)) ||
         setsockopt(fd,IPPROTO_IP,IP_ADD_MEMBERSHIP,&membership,sizeof(membership)) ||
         setsockopt(fd,IPPROTO_IP,IP_MULTICAST_TTL,&ttl,sizeof(ttl))) {
@@ -29,6 +31,7 @@ class SolarName {
       return false;
     }
     bound = ip;
+    announced=millis()-25000;
     return true;
   }
 public:
@@ -67,14 +70,23 @@ public:
   void poll(uint32_t ip) {
     if (millis()-checked < 50) return;
     checked=millis();
-    if (bound!=ip) stop();
-    if (!ip || (fd<0 && !join(ip))) return;
+    if (fd>=0 && bound!=ip) stop();
+    if (!ip) return;
+    if (fd<0) {
+      if (lastFailure && millis()-lastFailure<5000) return;
+      if (!join(ip)) {lastFailure=millis();return;}
+      lastFailure=0;
+    }
     sockaddr_in peer{};
     socklen_t len=sizeof(peer);
     uint8_t q[512];
     int n=recvfrom(fd,q,sizeof(q),MSG_DONTWAIT,(sockaddr*)&peer,&len);
     bool unicast=false;
-    if (n<=0 || !question(q,n,unicast)) return;
+    if (n<=0 || !question(q,n,unicast)) {
+      if(millis()-announced<25000)return;
+      announced=millis();
+      peer=endpoint(htonl(0xe00000fb));
+    }
     uint8_t response[39]={0,0,132,0,0,0,0,1,0,0,0,0,
       5,'s','o','l','a','r',5,'l','o','c','a','l',0,0,1,128,1,0,0,0,30,0,4};
     memcpy(response+35,&ip,4);

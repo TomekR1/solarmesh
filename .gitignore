@@ -9,3 +9,8 @@ __pycache__/
 *.log
 .DS_Store
 /variants/sq6rt/Access.h
+
+/firmware/
+.venv-archive/
+node_modules/
+*.prefs

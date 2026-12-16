@@ -10,6 +10,9 @@ class PacketQueue {
 
 public:
   PacketQueue(int max_entries);
+  PacketQueue(const PacketQueue&) = delete;
+  PacketQueue& operator=(const PacketQueue&) = delete;
+  ~PacketQueue() { delete[] _table; delete[] _pri_table; delete[] _schedule_table; }
   mesh::Packet* get(uint32_t now);
   bool add(mesh::Packet* packet, uint8_t priority, uint32_t scheduled_for);
   int count() const { return _num; }

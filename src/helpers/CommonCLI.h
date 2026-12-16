@@ -40,7 +40,7 @@ public:
   char guest_password[16];
   char ro_password[16];
   float direct_tx_delay_factor = 0;
-  uint32_t guard;
+  uint32_t guard{};
   uint8_t sf = 0;
   uint8_t cr = 0;
   uint8_t allow_read_only = 0;
@@ -77,7 +77,7 @@ public:
   uint8_t path_hash_mode = 0;   // which path mode to use when sending
   uint8_t loop_detect = 0;
   uint8_t cad_enabled = 0;      // hardware Channel Activity Detection before TX (boolean)
-  uint8_t extra_sf[4];
+  uint8_t extra_sf[4]{};
 
 private:
   class RadioPrefs : public CommonRadioPrefs {
@@ -344,7 +344,7 @@ class CommonCLI {
   SensorManager* _sensors;
   RegionMap* _region_map;
   ClientACL* _acl;
-  char tmp[PRV_KEY_SIZE*2 + 4];
+  char tmp[PRV_KEY_SIZE*2 + 4]{};
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
   void savePrefs();

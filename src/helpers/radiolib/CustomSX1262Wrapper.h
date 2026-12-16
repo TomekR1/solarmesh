@@ -19,47 +19,64 @@ public:
     return static_cast<CustomSX1262*>(_radio)->setOutputPower(dbm)==RADIOLIB_ERR_NONE;
   }
 #endif
-  void setParams(float freq, float bw, uint8_t sf, uint8_t cr) override {
-    ((CustomSX1262 *)_radio)->setFrequency(freq);
-    ((CustomSX1262 *)_radio)->setSpreadingFactor(sf);
-    ((CustomSX1262 *)_radio)->setBandwidth(bw);
-    ((CustomSX1262 *)_radio)->setCodingRate(cr);
-    updatePreamble(sf);
-    PacketMillis pm = calcMaxPacketMillis(sf, bw, cr, preambleLengthForSF(sf));
-    ((CustomSX1262 *)_radio)->setPreambleMillis(pm.preambleMillis);
-    ((CustomSX1262 *)_radio)->setMaxPayloadMillis(pm.payloadMillis);
+  // Report the first failed setting instead of confirming RX on a partial profile.
+  int16_t configureProfile(float freq, float bw, uint8_t sf, uint8_t cr) {
+    auto* chip=static_cast<CustomSX1262*>(_radio);
+    int16_t rc=chip->setFrequency(freq);
+    if (!rc) rc=chip->setSpreadingFactor(sf);
+    if (!rc) rc=chip->setBandwidth(bw);
+    if (!rc) rc=chip->setCodingRate(cr);
+    if (!rc) rc=chip->setPreambleLength(preambleLengthForSF(sf));
+    if (rc) return rc;
+    _preamble_sf=sf;
+    PacketMillis pm=calcMaxPacketMillis(sf,bw,cr,preambleLengthForSF(sf));
+    chip->setPreambleMillis(pm.preambleMillis);
+    chip->setMaxPayloadMillis(pm.payloadMillis);
+    return 0;
   }
+  void setParams(float freq, float bw, uint8_t sf, uint8_t cr) override {
+    configureProfile(freq,bw,sf,cr);
+  }
+#ifdef SQ6RT_SERVICE
+  int16_t configureBoot(float freq,float bw,uint8_t sf,uint8_t cr,int8_t power,bool boosted) {
+    auto* chip=static_cast<CustomSX1262*>(_radio);
+    int16_t rc=configureProfile(freq,bw,sf,cr);
+    if (!rc) rc=chip->setOutputPower(power);
+    if (!rc) rc=chip->setRxBoostedGainMode(boosted);
+    return rc;
+  }
+#endif
 
   bool lastRxHadCRC() override {
     bool crc = true;
-    ((CustomSX1262 *)_radio)->getLoRaRxHeaderInfo(NULL, &crc);
+    static_cast<CustomSX1262*>(_radio)->getLoRaRxHeaderInfo(NULL, &crc);
     return crc;
   }
   bool isReceivingPacket() override { 
-    return ((CustomSX1262 *)_radio)->isReceiving();
+    return static_cast<CustomSX1262*>(_radio)->isReceiving();
   }
   float getCurrentRSSI() override {
-    return ((CustomSX1262 *)_radio)->getRSSI(false);
+    return static_cast<CustomSX1262*>(_radio)->getRSSI(false);
   }
-  float getLastRSSI() const override { return ((CustomSX1262 *)_radio)->getRSSI(); }
-  float getLastSNR() const override { return ((CustomSX1262 *)_radio)->getSNR(); }
+  float getLastRSSI() const override { return static_cast<CustomSX1262*>(_radio)->getRSSI(); }
+  float getLastSNR() const override { return static_cast<CustomSX1262*>(_radio)->getSNR(); }
 
   float packetScore(float snr, int packet_len) override {
-    int sf = ((CustomSX1262 *)_radio)->spreadingFactor;
+    int sf = static_cast<CustomSX1262*>(_radio)->spreadingFactor;
     return packetScoreInt(snr, sf, packet_len);
   }
-  uint8_t getSpreadingFactor() const override { return ((CustomSX1262 *)_radio)->spreadingFactor; }
+  uint8_t getSpreadingFactor() const override { return static_cast<CustomSX1262*>(_radio)->spreadingFactor; }
   virtual void powerOff() override {
-    ((CustomSX1262 *)_radio)->sleep(false);
+    static_cast<CustomSX1262*>(_radio)->sleep(false);
   }
 
   bool supportsRxBoostedGain() const override { return true; }
   bool setRxBoostedGainMode(bool en) override {
-    return ((CustomSX1262 *)_radio)->setRxBoostedGainMode(en) == RADIOLIB_ERR_NONE;
+    return static_cast<CustomSX1262*>(_radio)->setRxBoostedGainMode(en) == RADIOLIB_ERR_NONE;
   }
   bool getRxBoostedGainMode() const override {
-    return ((CustomSX1262 *)_radio)->getRxBoostedGainMode();
+    return static_cast<CustomSX1262*>(_radio)->getRxBoostedGainMode();
   }
 
-  void doResetAGC() override { sx126xResetAGC((SX126x *)_radio, getRxBoostedGainMode()); }
+  void doResetAGC() override { sx126xResetAGC(static_cast<SX126x*>(_radio), getRxBoostedGainMode()); }
 };

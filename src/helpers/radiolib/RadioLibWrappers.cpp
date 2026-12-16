@@ -157,6 +157,8 @@ int RadioLibWrapper::recvRaw(uint8_t* bytes, int sz) {
   if (state != STATE_RX) {
 #ifdef SQ6RT_SERVICE
     static unsigned failures;
+    static uint32_t failedAt;
+    if (failures && millis()-failedAt<40) return len;
 #endif
     int err = _radio->startReceive();
     if (err == RADIOLIB_ERR_NONE) {
@@ -166,6 +168,7 @@ int RadioLibWrapper::recvRaw(uint8_t* bytes, int sz) {
 #endif
     } else {
 #ifdef SQ6RT_SERVICE
+      failedAt=millis();
       if (++failures>=5) serviceFault("RX start");
 #endif
       MESH_DEBUG_PRINTLN("RadioLibWrapper: error: startReceive(%d)", err);
@@ -246,7 +249,7 @@ static float snr_threshold[] = {
 };
 
 float RadioLibWrapper::packetScoreInt(float snr, int sf, int packet_len) {
-  if (sf < 7) return 0.0f;
+  if (sf < 7 || sf > 12) return 0.0f;
 
   if (snr < snr_threshold[sf - 7]) return 0.0f;    // Below threshold, no chance of success
 
@@ -257,6 +260,7 @@ float RadioLibWrapper::packetScoreInt(float snr, int sf, int packet_len) {
 }
 
 PacketMillis RadioLibWrapper::calcMaxPacketMillis(uint8_t sf, float bw, uint8_t cr, uint8_t preambleSymbols) {
+  if (sf<5 || sf>12 || !(bw>=7.0f && bw<=500.0f)) return PacketMillis{1000,4000};
   // based on RadioLib's calculateTimeOnAir()
   uint32_t tsym_us = ((uint32_t)10000 << sf) / (bw * 10);
   uint32_t sfCoeff1_x4 = (sf == 5 || sf == 6) ? 25 : 17; // 6.25 : 4.25, semtech magic numbers to account for sync word + sfd
@@ -267,7 +271,8 @@ PacketMillis RadioLibWrapper::calcMaxPacketMillis(uint8_t sf, float bw, uint8_t 
   // airtime for max packet at current radio settings
   uint32_t total_us   = _radio->getTimeOnAir(MAX_TRANS_UNIT);
   // airtime for payload only (no preamble, header or SOF)
-  uint32_t payload_us = total_us > preamble_us ? total_us - preamble_us : 4000 - preamble_us; // fallback to 4 secs at worst case
+  if (total_us <= preamble_us) return PacketMillis{(preamble_us + 999) / 1000, 4000};
+  uint32_t payload_us = total_us - preamble_us;
   // rescale payload_us for max possible CR
   if (cr >= 5 && cr < 8) { payload_us = (payload_us * 8) / cr; }
 

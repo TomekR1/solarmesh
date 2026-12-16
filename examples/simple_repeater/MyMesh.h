@@ -78,7 +78,7 @@ struct NeighbourInfo {
 #define PACKET_LOG_FILE  "/packet_log"
 
 class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
-  FILESYSTEM* _fs;
+  FILESYSTEM* _fs{};
   uint32_t last_millis;
   uint64_t uptime_millis;
   unsigned long next_local_advert, next_flood_advert;
@@ -87,12 +87,12 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   ClientACL  acl;
   ReplyEchoGuard _reply_echo;
   CommonCLI _cli;
-  uint8_t reply_data[MAX_PACKET_PAYLOAD];
-  uint8_t reply_path[MAX_PATH_SIZE];
-  uint8_t reply_path_len;
+  uint8_t reply_data[MAX_PACKET_PAYLOAD]{};
+  uint8_t reply_path[MAX_PATH_SIZE]{};
+  uint8_t reply_path_len{};
   TransportKeyStore key_store;
   RegionMap region_map, temp_map;
-  RegionEntry* load_stack[8];
+  RegionEntry* load_stack[8]{};
   RegionEntry* recv_pkt_region;
   TransportKey default_scope;
   uint32_t last_read_time;
@@ -106,11 +106,11 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
 #endif
   CayenneLPP telemetry;
   unsigned long set_radio_at, revert_radio_at;
-  float pending_freq;
-  float pending_bw;
-  uint8_t pending_sf;
-  uint8_t pending_cr;
-  int  matching_peer_indexes[MAX_CLIENTS];
+  float pending_freq{};
+  float pending_bw{};
+  uint8_t pending_sf{};
+  uint8_t pending_cr{};
+  int  matching_peer_indexes[MAX_CLIENTS]{};
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
@@ -186,6 +186,9 @@ protected:
   void sendFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size);
 
 public:
+#ifdef SQ6RT_SERVICE
+  int webRoles(const String& body, String& rows);
+#endif
   MyMesh(mesh::MainBoard& board, mesh::Radio& radio, mesh::MillisecondClock& ms, mesh::RNG& rng, mesh::RTCClock& rtc, mesh::MeshTables& tables);
 
   void begin(FILESYSTEM* fs);

@@ -24,7 +24,7 @@ class RegionMap {
   TransportKeyStore* _store;
   uint16_t next_id, home_id, default_id;
   uint16_t num_regions;
-  RegionEntry regions[MAX_REGION_ENTRIES];
+  RegionEntry regions[MAX_REGION_ENTRIES]{};
   RegionEntry wildcard;
 
   void printChildRegions(int indent, const RegionEntry* parent, Stream& out) const;

@@ -32,6 +32,8 @@ protected:
 public:
   RadioLibWrapper(PhysicalLayer& radio, mesh::MainBoard& board)
     : _radio(&radio), _board(&board), _preamble_sf(0) {
+    _noise_floor = _threshold = _num_floor_samples = _floor_sample_sum = 0;
+    _cad_enabled = false;
     n_recv = n_sent = n_recv_errors = 0;
   }
 

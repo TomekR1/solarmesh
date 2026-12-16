@@ -20,7 +20,7 @@ class AdvertDataBuilder {
   uint8_t _type;
   bool _has_loc;
   const char* _name;
-  int32_t _lat, _lon;
+  int32_t _lat=0, _lon=0;
   uint16_t _extra1 = 0;
   uint16_t _extra2 = 0;
 public:
@@ -44,7 +44,7 @@ class AdvertDataParser {
   uint8_t _flags;
   bool _valid;
   char _name[MAX_ADVERT_DATA_SIZE];
-  int32_t _lat, _lon;
+  int32_t _lat=0, _lon=0;
   uint16_t _extra1;
   uint16_t _extra2;
 public:

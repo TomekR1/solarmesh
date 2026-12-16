@@ -39,10 +39,13 @@ bool AdvertDataParser::isValidName(const char *n) {
   AdvertDataParser::AdvertDataParser(const uint8_t app_data[], uint8_t app_data_len) {
     _name[0] = 0;
     _lat = _lon = 0;
-    _flags = app_data[0];
+    _flags = app_data && app_data_len ? app_data[0] : 0;
     _valid = false;
     _extra1 = _extra2 = 0;
   
+    if (!app_data || !app_data_len || app_data_len>MAX_ADVERT_DATA_SIZE) return;
+    const unsigned need=1+((_flags&ADV_LATLON_MASK)?8:0)+((_flags&ADV_FEAT1_MASK)?2:0)+((_flags&ADV_FEAT2_MASK)?2:0);
+    if (app_data_len<need) return;
     int i = 1;
     if (_flags & ADV_LATLON_MASK) {
       memcpy(&_lat, &app_data[i], 4); i += 4;

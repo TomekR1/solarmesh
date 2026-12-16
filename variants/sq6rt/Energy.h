@@ -1,7 +1,25 @@
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 #include <math.h>
-// Adafruit 6062, R050, signed 13-bit values left aligned in 16-bit registers.
+// INA3221: signed 13-bit shunt register, 40 uV per step. Negative
+// resistance in settings denotes an inverted channel, never a zero divisor.
+inline bool validShunt(int r) { return (r>=5 && r<=500)||(r<=-5 && r>=-500); }
+inline uint32_t coveredMs(bool previous,uint32_t elapsed) {
+  return previous && elapsed<=2500 ? elapsed : 0;
+}
+inline uint32_t sensorRetry(unsigned failures) {
+  return failures>=6 ? 60000u : (2000u << (failures ? failures-1 : 0));
+}
+inline uint32_t historyCRC(const void* ptr,size_t n) {
+  auto p=static_cast<const uint8_t*>(ptr);
+  uint32_t c=~0u;
+  while(n--) {
+    c^=*p++;
+    for(int j=0;j<8;j++) c=(c>>1)^((c&1)?0xedb88320u:0);
+  }
+  return ~c;
+}
 struct Rail {
   float v=0,ma=0,peak=0;
   double input=0,output=0,charge=0;
@@ -9,9 +27,9 @@ struct Rail {
   static bool ok(uint16_t bus,uint16_t sh){
     return bus<=26000 && (sh&0xfff8)!=0x8000 && (sh&0xfff8)!=0x7ff8;
   }
-  float update(uint16_t bus,uint16_t sh,uint32_t dt){
+  float update(uint16_t bus,uint16_t sh,uint32_t dt,int r){
     v=(bus&0xfff8)*.001f;
-    ma=(int16_t(sh)/8)*.8f;
+    ma=(int16_t(sh & 0xfff8)/8)*40.0f/r;
     if(fabsf(ma)>peak)peak=fabsf(ma);
     charge+=double(ma)*dt/3600000.;
     float delta=watts()*dt/3600000.f;

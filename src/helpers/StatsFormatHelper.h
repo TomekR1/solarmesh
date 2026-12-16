@@ -12,9 +12,9 @@ public:
     sprintf(reply, 
       "{\"battery_mv\":%u,\"uptime_secs\":%u,\"errors\":%u,\"queue_len\":%u}",
       board.getBattMilliVolts(),
-      ms.getMillis() / 1000,
+      unsigned(ms.getMillis() / 1000),
       err_flags,
-      mgr->getOutboundTotal()
+      unsigned(mgr->getOutboundTotal())
     );
   }
 

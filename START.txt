@@ -1,0 +1,161 @@
+SolarMesh 6.6-rc6   |   SQ6RT Solar   |   ESP32-C3 SuperMini + E22P-868M30S
+Po restarcie przy wygaśnięciu logowania panel wstrzymuje odczyty. Kliknij Zaloguj ponownie. Podczas przejścia ze starszej wersji w razie braku potwierdzenia odśwież stronę ręcznie i sprawdź wersję przed kolejnym zapisem.
+W Serwisie wybierz czas Wi-Fi i opcjonalnie start po restarcie. Zapisz wybór. Domyślnie 60 minut bez autostartu. Tryb bez limitu obejmuje też zwykły AP. Tryb ratunkowy trwa 60 minut, samo BLE 15 minut. Po zaniku sieci domowej obowiązuje przejście na AP po ok. 45 s. Do OTA użyj adresu IP z svc status.
+
+W trybie SQ6RT-Solar wybierz Serwis → Domowe Wi-Fi → Szukaj sieci.
+Wybierz nazwę sieci 2,4 GHz WPA Personal, wpisz hasło i kliknij Zapisz i połącz.
+Po zmianie sieci odczytaj nowy adres przez svc status. Jeśli sieć jest
+ukryta, wybierz Wpisz ręcznie. Nazwy z pionową kreską nie są obsługiwane.
+Wyszukiwanie i połączenie z routerem wymagają potwierdzenia na urządzeniu.
+
+Wersja do sprawdzenia na stole. Tylko aktualizacja istniejącego repeatera
+z zachowaną tożsamością. Nie instaluj na pustej płytce. Nie kasuj pamięci.
+Wersja bazuje na kodzie v6.2 z GitHuba. Nie jest oryginalnym R02.
+
+Z działającej wersji 6.6-rc1 przejdź do punktu 6 i wybierz w Serwisie
+firmware/SolarMesh-6.6-rc6-app.bin. Opis funkcji panelu znajdziesz w PANEL.md.
+Przeczytaj AUDYT.md. Plik DEMO.html z ZIP działa lokalnie i pokazuje
+przykładowe dane oraz symulację OTA bez połączenia z modułem.
+
+Skrócona lista prób jest w TEST-NA-STOLE.txt.
+W panelu Serwis wybierz „Pobierz raport testowy” przed i po próbie.
+Zachowaj oba pliki TXT do porównania liczników i pamięci.
+
+1. Przygotowanie
+Podłącz właściwą antenę lub obciążenie 50 Ω przed zasileniem. Nie łącz
+dwóch niezależnych źródeł 5 V. Zapewnij stabilne zasilanie i kabel danych.
+Pozostaw podłączony tylko ten ESP32-C3. Zamknij monitor portu i screen.
+Zanotuj publiczny Repeater ID, jeżeli jest widoczny. Nie zmieniaj GPIO
+ani mocy. Do czasu weryfikacji nie montuj stacji na dachu.
+
+2. Pierwsze wgranie przez USB na Macu
+Rozpakuj ZIP do Pobranych. W Terminalu macOS uruchom
+
+cd ~/Downloads/SolarMesh-6.6-rc6 && bash Wgraj-USB.command
+
+Jeśli folder jest gdzie indziej, wpisz w Terminalu „cd ”, przeciągnij
+rozpakowany folder do okna i zatwierdź. Potem wpisz bash Wgraj-USB.command.
+To polecenie wykonuje się w powłoce Maca. Nie wpisuj go w konsoli ESP.
+
+Wymagany jest Python 3 i esptool. Skrypt szuka też instalacji PlatformIO.
+Jeżeli nie znajdzie działającego esptool, zaproponuje instalację wersji
+4.8.1 w lokalnym .venv. Nie buduje firmware. Opcja --check sprawdza same
+pliki bez otwierania portu.
+
+Najpierw powstaje prywatna kopia 4 MiB i SHA-256 w katalogu
+~/Documents/SQ6RT-USB-backups. Kopia zawiera poufne dane. Nie wysyłaj jej.
+Skrypt sprawdza tablicę, metadane OTA, obecny i nowy obraz oraz rozmiar.
+Po wpisaniu TAK zastępuje aplikację we wskazanym przez metadane slocie
+i weryfikuje zapis. Nie przerywaj zasilania. Bootloader, drugi slot, NVS
+i SPIFFS nie są programowane przez skrypt. Sam firmware używa NVS i SPIFFS.
+USB nie jest transakcją OTA. Nie ma gwarancji automatycznego cofnięcia.
+Jeśli sprawdzanie przerwie operację, zresetuj moduł. Nie wymuszaj zapisu.
+
+3. Sprawdzenie
+Po zapisie przez ok. 27 s skrypt próbuje pobrać raport .txt obok kopii.
+Zawiera wybrane odpowiedzi, m.in. svc rf, svc status i svc power.
+Raport może zawierać IP i publiczne ID. Nie załączaj plików zrzutu .bin.
+Jeśli USB ponownie zgłosi inny port, raport może być niepełny.
+W razie potrzeby otwórz terminal szeregowy 115200. Przy jednym module
+
+screen /dev/cu.usbmodem* 115200
+
+W konsoli ESP wpisuj kolejne polecenia oddzielnie
+
+svc rf
+svc status
+get radio
+svc power
+svc report
+
+Oczekiwany jest komunikat E22P OK, zgodne publiczne ID oraz profil
+około 869,618 MHz / 62,5 kHz / SF8 / CR 4/8. Sprawdź drugim węzłem
+odbiór i nadawanie, a oddzielnie przekazanie pakietu przez repeater.
+Porównaj RX, TX i FWD przed próbą i po niej. Samo OK nie dowodzi łączności.
+Powtórz 10 zimnych startów, następnie przetestuj z INA i bez INA przy
+wyłączonym zasilaniu podczas zmian. Potwierdź przyrost liczników także
+przy obsłudze WWW, BLE oraz po zamknięciu usług. Zostaw na 24 h i sprawdź
+czas pracy, restarty, luki pomiarów i historię po ponownym uruchomieniu.
+Jeżeli wystąpi -707, zachowaj wiersze RF z numerami prób, SPI, st i err.
+Nie wysyłaj wyniku svc keys. Zakończenie screen to Ctrl+A, następnie K i Y.
+
+4. Panel
+svc setup wyświetla lokalne dane dostępowe i uruchamia AP SQ6RT-Solar.
+Wejdź na http://192.168.4.1/ jako admin. Własne hasło pozostaje w mocy.
+svc wifi uruchamia zapisaną sieć. svc status pokazuje adres z DHCP.
+Przy braku połączenia po 45 s urządzenie przechodzi do AP. Używaj zaufanej
+sieci, bo panel korzysta z HTTP. Okno serwisowe trwa 60 minut. Dostępne są
+svc extend, svc off, svc ble i svc both. Przy błędzie startu radia usługi
+ratunkowe uruchamiają się na ograniczony czas. Dostęp USB pozostaje aktywny.
+
+5. Zasilanie
+Po starcie odczekaj kilka sekund. INA3221 na 0x40, SDA 20, SCL 21.
+CH1 to PV, CH2 to akumulator (plus oznacza ładowanie), CH3 to pobór 5 V.
+W zakładce Zasilanie sprawdź wartości boczników i kierunek pomiaru.
+Na schemacie każda strzałka wynika ze znaku prądu danej szyny.
+Ruch ustaje poniżej progu wskazania 2 mA lub przy utracie świeżych danych.
+Na czas kontroli można wybrać Wstrzymaj ruch. To nie zatrzymuje próbkowania.
+Znaki prądu CH1 i CH3 odpowiadają produkcji i poborowi. Ujemny wynik
+dla tych szyn sygnalizuje przepływ wsteczny lub odwróconą polaryzację.
+Domyślnie przyjęto po 50 mΩ. R100 oznacza 100 mΩ. Wartość ze znakiem minus
+odwraca znak odczytu. Zmiana skali zeruje historię. Najpierw pobierz CSV.
+Sprawdź porównawczo napięcia i prądy miernikiem. Nie zwieraj różnych szyn
+na płytce z połączonymi wejściami. Nie zmieniaj sposobu ładowania ogniw.
+Alarm 3300 mV jest tylko informacyjny. Ustaw go odpowiednio do akumulatora.
+Brak napięcia CH2 lub błąd kanału wstrzymuje wspólny bilans wszystkich szyn.
+Brak próbki nie oznacza zera. Doby to okresy 24 godzin pracy, bez czasu
+wyłączenia. Historia 24 godzin i 7 dób ma dwa naprzemienne zapisy z CRC
+co ok. 30 min. Przy braku miejsca, aktualizacji lub usterce zapis może
+się opóźnić. Surowe próbki z ostatnich 120 s i liczniki sesji są w RAM.
+Energia TX jest szacunkiem po podaniu zmierzonej nadwyżki mocy nad
+nasłuchem. Podane ± uwzględnia tylko niepewność wpisanej mocy. Nie jest
+to pomiar krótkiego impulsu. W polu Wp podaj moc z tabliczki panelu.
+
+6. Kolejne aktualizacje w panelu tej wersji
+Najpierw zachowaj prywatną kopię USB. W Serwisie wybierz plik aplikacji
+z katalogu firmware kończący się na -app.bin. Nie wybieraj partitions.bin
+ani kopii 4 MiB. Porównaj SHA-256 z niezależnym źródłem wydania.
+W panelu rc4 lub starszym zatwierdź jeszcze raz komendę svc ota z sumą wyświetloną w panelu. Od rc5 wystarczy logowanie administratora i potwierdzenie w przeglądarce. Kliknij Wgraj i uruchom. Zanik
+łączności pozwala wznowić ten sam obraz w aktywnej sesji. Po ok. 5 minutach
+bezczynności lub po resecie zacznij od nowa. Anulowanie przez svc ota abort.
+Zostaw kartę otwartą. Panel liczy potwierdzone bajty, pokazuje prędkość,
+czas zapisu i przewidywany czas do jego zakończenia. 100% oznacza koniec
+przesyłania. Potem trwa kontrola obrazu, odliczanie 4 s i restart.
+Wersja 6.6 otwiera ponownie Wi-Fi lub AP na 60 minut. Strona przez maks.
+3 minuty próbuje wrócić pod ten sam adres. Po zmianie identyfikatora startu
+i partycji sprawdza identyfikator obrazu ELF i stan odbiornika.
+Gdy bootloader wymaga zatwierdzenia, kontrola trwa około minuty.
+Po potwierdzeniu strona odświeża się i wyświetla „Stacja gotowa”.
+Jeśli telefon opuścił AP, połącz się ponownie z SQ6RT-Solar. Przy zmianie
+adresu użyj svc status i otwórz nowy adres. Przeglądarka może ponowić
+pytanie o logowanie. Przy braku potwierdzenia sprawdź svc rf i svc status
+przed następną próbą. Na koniec zweryfikuj ID i łączność z drugim węzłem.
+Automatyczny rollback zależy od bootloadera na płytce i drugiego obrazu.
+Z działającej wersji 6.6-rc1 można przejść na 6.6-rc6 przez OTA.
+Jeśli masz starszy albo niestabilny firmware, wykonaj pierwsze przejście
+przez USB ze względu na starszą obsługę przesyłania.
+
+7. Powrót do poprzedniego obrazu
+Jeśli potrzebujesz wrócić i układ/slot nie zmieniły się, uruchom w folderze
+
+bash Wgraj-USB.command --restore "/pełna/ścieżka/do/flash-....bin"
+
+Podaj oryginalną kopię z tego samego modułu, obok której pozostał plik
+.sha256. Skrypt wykona świeżą kopię i wyodrębni tylko poprzednią aplikację.
+Nie odtworzy poprzednich ustawień ani kluczy. Poprzedni obraz może mieć
+ten sam błąd co wcześniej. Kopia sprzed aktualizacji nie musi być R02.
+
+
+8. Archiwum na komputerze (opcjonalne)
+W zakładce Zasilanie zatwierdź prawidłowe boczniki. W sekcji Raportowanie
+wpisz adres działającego lokalnego brokera MQTT. W folderze wydania na
+Macu wykonaj w Terminalu poniższe polecenie i podaj ten sam adres IPv4.
+
+bash Archiwum-Mac.command
+
+Wymaga Pythona 3.9 lub nowszego i internetu przy pierwszej instalacji
+biblioteki Paho. Zostaw program uruchomiony. Ctrl+C kończy odbiór.
+Pomiary pojawią się po dwóch zgodnych raportach tego samego dnia.
+W zakładce Zasilanie załaduj do Bilansu długoterminowego plik
+~/Documents/SolarMesh-Archiwum/historia.json. Ograniczenia opisuje PANEL.md.
+Publikacja działa w oknie domowego Wi-Fi. Archiwum nie włącza Wi-Fi.

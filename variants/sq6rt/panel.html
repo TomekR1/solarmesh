@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SQ6RT Solar · Repeater</title>
 <style>
+#otaText,#rfInit{overflow-wrap:anywhere;white-space:pre-wrap}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#0e151d;--box:#151f2a;--line:#2b3846;--ink:#f3f6f8;--dim:#a4b4c6;--teal:#63e1bf;--sun:#ffb75c;--blue:#8ebeff}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -56,14 +57,253 @@ footer{padding-top:20px;padding-bottom:36px}
 #trend select{flex:auto;min-width:100px}#trend .row{gap:8px}.rails>div{border-top:3px solid currentColor}.rails dd{font-family:ui-monospace,monospace}
 #week{font-family:ui-monospace,monospace}#week em{display:block;height:4px;border-radius:4px;margin:4px 0 0 auto}.positive{color:var(--teal)}.negative{color:var(--sun)}
 #pwResult{color:var(--teal)}#powerTop{color:var(--teal);font-size:14px}.chart6 span{line-height:1.75}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sun)}
+:root{--bg:#09121c;--box:#101e2b;--line:#243644;--ink:#eef5fa;--dim:#a1b5c6;--teal:#6be6c5;--sun:#ffca76;--blue:#8dc6ff}
+body{background:radial-gradient(ellipse at 60% 0,#102533,transparent 65vh),var(--bg);min-height:100vh}
+header{padding:24px 24px 22px}.logo{background:none;transform:none;width:48px;height:auto}
+h1{font-size:25px}h2{font-size:19px;letter-spacing:-.5px}h3{margin:0;font-size:16px}
+#status,.tag,#alarm{font-size:13px;border:1px solid #ffffff16;background:#ffffff06;padding:7px 12px;border-radius:20px;max-width:100%}
+#status:before{background:currentColor}#status{color:var(--teal)}.tag{color:var(--dim)}
+nav{gap:7px;border:0;margin-bottom:20px}nav button{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;flex:1;background:#132331;border:1px solid var(--line);border-radius:11px;font-size:14px;font-weight:600}
+nav button svg{width:18px;height:18px}nav button[aria-current=true]{border-color:#468879;background:#19403e;color:var(--teal)}
+article{box-shadow:0 6px 24px #02070c20;padding:23px;border-radius:18px}
+select,input,button,.button{background:#192c3d;border:1px solid #304658;border-radius:10px;font-size:14px}
+button,input,select{min-height:42px}
+button:hover,.button:hover{background:#234052}button.primary{background:var(--teal)}button.primary:hover{background:#99ffe1}
+.eyebrow{font-size:11px;letter-spacing:1.75px;font-weight:680;color:var(--teal);margin-bottom:5px;text-transform:uppercase}
+#hero{position:relative;overflow:hidden;padding:0;background:#112433}
+.sky{position:absolute;inset:0 0 0 39%;margin:0}.sky svg{width:100%;height:100%;display:block}
+.sky:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#112433,transparent 54%)}
+.heroData{position:relative;padding:26px 28px 20px;margin:0}
+.signal{font:650 clamp(30px,4.4vw,48px)/1.2 system-ui;letter-spacing:-1.6px;color:var(--ink)}#profile{color:#b6cadd;font-size:15px;margin-top:5px}
+#powerTop{background:#0b1c28d9;border:1px solid #345365;border-radius:8px;padding:7px 12px;min-height:36px;margin-top:17px;font-size:13px;letter-spacing:.1px}
+#metrics{position:relative;background:#101e2bfa;padding:20px 28px;margin:0;border-top:1px solid var(--line)}
+#metrics>div:nth-child(1) b{color:var(--teal)}#metrics>div:nth-child(2) b{color:var(--sun)}#metrics>div:nth-child(3) b{color:var(--blue)}
+.metrics b{font:650 clamp(23px,2.4vw,29px)/1.35 system-ui;letter-spacing:-.6px}
+dt,dd{font-size:14px}dt{padding-right:10px}dd{font-weight:550}
+#plant{padding:0;overflow:hidden}#plant>.row,#calState{padding:20px 24px;gap:8px}#plant>.flowFoot{margin:0;background:#0f262e;border-top:1px solid var(--line);padding-block:14px}
+#age{color:var(--dim);font-size:13px}#calState{margin:0;padding-block:12px}
+#motion{font-size:12px;background:transparent;min-height:34px;padding:5px 10px}
+#flow{height:388px;position:relative;isolation:isolate;margin:0;background-color:#0a1825;background-image:radial-gradient(#91b1dc19 1px,transparent 1px),radial-gradient(ellipse at 50% 30%,#17323988,transparent 59%);background-size:18px 18px,100% 100%;border-top:1px solid var(--line)}
+.solar{--hue:var(--sun)}.cell{--hue:var(--teal)}.load{--hue:var(--blue)}
+.device{position:absolute;top:14%;width:30%;text-align:center;line-height:1.4}
+.device.solar{left:2%}.device.load{right:2%}.device.cell{left:35%;top:43%}
+.device svg{width:146px;max-width:80%;display:block;margin:auto;filter:drop-shadow(0 0 20px #6fc1ff15)}
+.cell svg{width:115px}.device h3{margin-top:5px;font-weight:560}
+.device b{font:650 30px/1.35 system-ui;letter-spacing:-.9px;color:var(--hue)}
+.vi{font:14px/1.5 system-ui;color:#d0dfeb}.device small{display:block;color:var(--hue);font-size:12px;margin-top:5px}
+.hub{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%);width:60px;height:60px;padding:13px;background:#193c40;border-radius:18px;border:1px solid #5ca198;box-shadow:0 0 0 6px #193c4044,0 0 40px #5effc520}
+.wire{position:absolute;height:4px;top:calc(28% - 2px);background:#304555;border-radius:4px;color:var(--hue);--distance:36px;--duration:1.2s}
+.wire.solar{left:calc(17% + min(12%,80px));right:calc(50% + 33px)}
+.wire.load{right:calc(17% + min(12%,80px));left:calc(50% + 33px)}
+.wire.cell{top:calc(28% + 34px);height:calc(15% - 24px);width:4px;left:calc(50% - 2px)}
+.wire i{display:none;position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px var(--distance));filter:drop-shadow(0 0 4px currentColor);animation:moveX var(--duration) linear infinite}
+.wire.cell i{background:repeating-linear-gradient(180deg,currentColor 0 9px,transparent 9px var(--distance));animation-name:moveY}
+.wire[data-dir="1"] i,.wire[data-dir="-1"] i{display:block}
+.wire[data-dir="-1"] i{animation-direction:reverse}
+.wire[data-dir="1"]:after,.wire[data-dir="-1"]:after{content:'';position:absolute;left:50%;top:50%;width:11px;height:11px;border-top:3px solid;border-right:3px solid;transform:translate(-50%,-50%) rotate(45deg)}
+.wire[data-dir="-1"]:after{transform:translate(-50%,-50%) rotate(225deg)}
+.wire.cell[data-dir="1"]:after{transform:translate(-50%,-50%) rotate(135deg)}
+.wire.cell[data-dir="-1"]:after{transform:translate(-50%,-50%) rotate(-45deg)}
+@keyframes moveX{to{background-position:var(--distance) 0}}@keyframes moveY{to{background-position:0 var(--distance)}}
+.paused .wire i,body.offline .wire i{animation-play-state:paused}#sun{transition:opacity .5s}
+#flow.empty .device svg{opacity:.42;filter:grayscale(1)}#flow.empty .hub{background:#283941;border-color:#536475;box-shadow:none}
+#sessionPower .rails dl{margin-top:6px}#sessionPower .rails>div{background:#0c1926;padding-block:12px}
+#extremes{grid-template-columns:repeat(2,auto 1fr)}#extremes dt:nth-child(4n+3){padding-left:22px}
+#approval{display:block;color:var(--sun);user-select:all;overflow-wrap:anywhere;border-radius:10px;background:#0a1620;padding:12px}
+.tracker{background:#0b1926;border:1px solid #2b4353;border-radius:14px;padding:20px}
+.tracker p{margin-top:12px}.tracker.err #stage,.tracker.err p{color:#ffb596}
+#pct{font:650 23px system-ui;color:var(--teal)}#steps{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:6px}
+#steps .passed{color:var(--teal)}#steps .current{color:var(--sun);font-weight:700}
+progress{display:block;margin-top:14px;height:9px;min-height:0;border:0;border-radius:12px;overflow:hidden;background:#213747}
+progress::-webkit-progress-bar{background:#213747}progress::-webkit-progress-value{background:linear-gradient(90deg,#3ec6b2,#91f0c3)}
+#otaStats{margin-top:20px}#otaStats b{font-size:17px}#retryBoot{margin-top:12px}
+#file{max-width:100%;flex:1 1 260px;min-width:0}#file::file-selector-button{border:0;border-radius:5px;padding:6px 12px;background:#304b60;color:white;cursor:pointer;margin-right:12px}
+#update{order:-1}body.offline #powerTop{color:var(--sun)}
+@media(max-width:820px){
+nav button{padding:11px 6px}#extremes{grid-template-columns:auto 1fr}#extremes dt:nth-child(4n+3){padding-left:0}
+.device b{font-size:23px}.vi{font-size:13px}.device svg{width:115px}
+.device.cell svg{width:105px}#flow{height:365px}.device:not(.cell){top:17%}
+}
+@media(max-width:720px){
+header{padding:18px 14px;gap:8px}header h1{font-size:21px}header p{font-size:11px}.logo{width:38px}#status{font-size:11px;padding:5px 8px}nav{gap:4px;margin-bottom:14px}nav button{font-size:12px;gap:5px;flex-direction:column;min-width:0;padding:9px 1px;border-radius:9px}article{padding:16px}article h2{font-size:17px}
+input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:clamp(24px,6.6vw,32px)}#profile{font-size:12px}.sky{left:12%;bottom:36%}.sky:after{background:linear-gradient(90deg,#112433 8%,transparent 74%),linear-gradient(0deg,#112433 2%,transparent 38%)}#powerTop{font-size:12px;text-align:left;width:100%;padding:7px}#metrics{padding:17px}
+#plant>.row,#calState{padding:14px}#plant .row{gap:7px}#alarm{padding:4px 8px;font-size:11px}
+.eyebrow{font-size:10px}.device{width:34%}.device.solar{left:0}.device.load{right:0}.device.cell{width:46%;left:27%;top:47%}.device:not(.cell){top:11%}
+.device svg{width:100px}.device.cell svg{width:86px}.device h3{font-size:14px}.device b{font-size:20px}.vi{font-size:12px}.vi span{display:block}.vi em{display:none}
+.device small{font-size:11px;margin:4px auto;max-width:95%}.hub{width:40px;height:40px;padding:8px;border-radius:12px;top:20%}
+.wire{top:calc(20% - 2px);--distance:22px}.wire.solar{left:calc(17% + min(14%,52px));right:calc(50% + 23px)}
+.wire.load{right:calc(17% + min(14%,52px));left:calc(50% + 23px)}
+.wire.cell{top:calc(20% + 24px);height:calc(27% - 20px)}.tracker{padding:14px}#steps{font-size:11px}
+#direction{font-size:14px}#msg:not(:empty){font-size:13px}footer{padding:18px 0}
+}
+@media(max-width:420px){header p{display:none}header h1{font-size:18px}#status{max-width:50%}nav button{font-size:11px}.device b{font-size:17px}.sky{left:15%;bottom:44%}.sky svg{width:114%}#powerTop{line-height:1.7}.vi{font-size:11px}}
+.paired{display:grid;grid-template-columns:1.88fr 1fr;gap:16px;min-width:0}
+#hero{display:flex;flex-direction:column;justify-content:space-between}
+#hero .signal{font-size:clamp(28px,3.8vw,42px)}
+#hero .sky{left:31%;bottom:22%}
+#metrics{padding:18px 22px;gap:6px}#metrics>div{padding-left:12px}#metrics>div:first-child{padding:0}
+#metrics small{font-size:12px}
+#quick{background:linear-gradient(130deg,#142837,#101e2b 92%);padding:16px 21px}
+#quick>*+*{margin-top:9px}
+#instant>div{display:grid;grid-template-columns:1.25fr 1fr 1.15fr;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+#instant b{font:650 17px system-ui;letter-spacing:-.3px;text-align:right;white-space:nowrap}
+#instant svg{width:100%;height:33px;display:block}
+#quickState{font-size:12px;color:var(--teal)}
+.ghost,.switch button,#legend button{min-height:34px;padding:6px 10px;font-size:13px}
+.ghost{color:var(--teal);background:transparent}
+.switch{display:flex;padding:3px;border-radius:10px;background:#081722;border:1px solid var(--line)}
+.switch button{border:0;background:none;color:var(--dim);border-radius:7px;min-width:48px}
+.switch [aria-pressed=true]{color:var(--teal);background:#1b3d42}
+#legend{justify-content:flex-start;gap:6px}
+#legend button{background:#0c1925;border:1px solid #2a4050;display:flex;gap:7px;align-items:center}
+#legend button:before{content:'';height:8px;width:8px;background:var(--key);border-radius:50%}
+#legend button[aria-pressed=false]{opacity:.48;text-decoration:line-through}
+#legend strong{color:var(--key);font-weight:620}
+#graph{touch-action:pan-y;cursor:crosshair;height:225px;margin-top:8px}
+#graph:focus-visible{outline:2px solid var(--teal)}
+#probe{flex:1;min-width:185px;color:var(--dim);font-size:13px}
+#probe strong{color:var(--ink);font-weight:600}
+.foot65{border-top:1px solid var(--line);padding-top:12px}
+#diff>div,.compareHead{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;text-align:right;padding:9px 0;border-bottom:1px solid var(--line);gap:4px;font-size:14px}
+#diff>div:first-child,#diff>div span:first-child{color:var(--dim);font-size:13px}
+#diff>div span:first-child{text-align:left}
+#diff>div span{overflow-wrap:anywhere}
+#diff span:last-child{font-weight:600}
+#traffic .tag{font-size:12px}
+#rxParts{display:grid;grid-template-columns:106px 1fr;gap:20px;align-items:center}
+#circle{display:grid;place-content:center;border-radius:50%;aspect-ratio:1;text-align:center;background:radial-gradient(closest-side,var(--box) 77%,transparent 79%),conic-gradient(var(--blue) var(--part),var(--teal) 0)}
+#circle strong{font-size:20px}
+#rxParts p{padding:4px 0;font-size:14px}
+#rxParts span{float:right;color:var(--ink)}
+#peers th{z-index:1}
+#peerTools{display:flex;flex-wrap:wrap;gap:9px}#peerTools input{width:200px;flex:auto}#peerTools select{flex:auto}
+#compare p,#traffic>p{font-size:12px}
+#sunChart{display:flex;gap:7px}
+#sunChart button{padding:6px 1px;flex:1;color:var(--dim);font:12px system-ui;background:#0a1926;border-color:transparent;border-radius:9px}
+#sunChart button[aria-pressed=true]{border-color:#5c968b;background:#183338;color:var(--teal)}
+#sunChart button>span{display:flex;height:88px;gap:3px;align-items:flex-end;justify-content:center;margin:6px 0 8px}
+#sunChart i{display:block;width:24%;max-width:22px;border-radius:4px 4px 0 0;background:var(--sun)}#sunChart i+i{background:var(--blue)}
+#dayDetail{color:var(--ink);font-size:14px}
+#sunChart button:disabled{cursor:default}
+#week tr.active{background:#234151}
+#balance .row{gap:9px}#balance input{width:104px}
+@media(max-width:930px){
+.paired{grid-template-columns:1.65fr 1fr}#instant>div{gap:4px}#instant b{font-size:15px}
+#quick{padding:16px 13px}#metrics>div{padding-left:6px}#metrics small{font-size:11px}
+#metrics{padding:18px 14px}#hero .heroData{padding-left:18px}
+#diff>div,#diff>div:first-child,#diff>div span:first-child{font-size:12px}
+}
+@media(max-width:780px){
+.paired{grid-template-columns:1fr;gap:12px}#hero .sky{left:18%;bottom:31%}
+#metrics>div:nth-child(odd){padding-left:0}#hero .signal{font-size:28px}
+#quick{padding:13px 16px}#instant>div{padding:6px 0;gap:6px}#instant b{font-size:16px}
+#instant svg{height:27px}.tools{width:100%;gap:7px}.tools select{width:120px;flex:1;font-size:14px;padding:6px 9px}
+#graph{height:193px}#legend button{font-size:12px;padding:5px 7px}#probe{flex-basis:100%}
+#span button{min-width:40px;padding-inline:5px}#sunChart{gap:3px}#sunChart button{font-size:11px}
+#peerTools input{width:100%}
+}
+@media(max-width:400px){#hero .sky{bottom:42%}#hero .signal{font-size:25px}#rxParts{gap:12px;grid-template-columns:90px 1fr}#rxParts p{font-size:12px}#instant b{font-size:14px}#instant>div{font-size:12px}#diff>div,#diff>div:first-child,#diff>div span:first-child{font-size:11px}}
+#powerTop{max-width:100%}#hero .sky{pointer-events:none}
+#metrics:after{content:"Od uruchomienia";grid-column:1/-1;color:var(--dim);font-size:11px;margin-top:3px}
+#quickState:after{content:'Trendy godzinowe · do 24 h';display:block;color:var(--dim);margin-top:5px;font-size:11px}
+#metrics{padding-block:14px}
+#peers table{table-layout:auto}
+@media(max-width:720px){
+ #peers table,#peers tbody{display:block;width:100%}
+ #peers tr:first-child{display:none}
+ #peers tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;align-items:center;padding:11px 1px;border-bottom:1px solid var(--line)}
+ #peers td{padding:0;text-align:left;border:0;white-space:normal;overflow-wrap:anywhere;line-height:1.55;font:12px system-ui}
+ #peers td:first-child{font-weight:620;font-size:14px;grid-column:span 2;color:var(--teal)}
+ #peers td:nth-child(2){font:12px monospace;text-align:right;color:var(--dim)}
+ #peers td:nth-child(3):after{content:' temu'}#peers td:nth-child(4):after{content:' ogł.'}
+ #peers td:nth-child(5),#peers td:nth-child(6){text-align:right}
+ #peers td:nth-child(3){grid-column:span 2}
+ #peers td:nth-child(4){text-align:right}
+ #peers td:nth-child(5){grid-column:span 2;text-align:left}
+ #peers td:nth-child(5):before{content:'RSSI  ';color:var(--dim)}
+ #peers td:nth-child(6):before{content:'SNR  ';color:var(--dim)}
+ #powerTop{font-size:12px}#hero .sky{bottom:38%}
+ #week{display:none}#sunChart small{font-size:11px}
+ .tools select{width:100%;font-size:15px}.tools .switch{flex:auto}.tools button{flex:1}
+}
+@media(max-width:410px){.tools select{flex-basis:100%}#hero .sky{bottom:45%}}
+#reserve66{background:linear-gradient(130deg,#142837,#0d1d2c 80%)}
+.split66{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+.split66 input,.split66 select{width:100%;margin-bottom:10px}
+.estimate{padding:18px 22px;background:#0a1823;border:1px solid var(--line);border-radius:14px}
+.estimate strong{display:block;color:var(--teal);font-size:clamp(27px,4vw,40px);letter-spacing:-1px;margin-block:6px}
+#meter66{height:10px;border-radius:6px;margin:17px 0 6px;background:linear-gradient(90deg,var(--teal) var(--hours,0%),#263e4d 0)}
+#geo66{margin:18px 0;padding-top:18px;border-top:1px solid var(--line)}
+#geoBody{margin:14px 0}
+#geo66 summary{cursor:pointer;color:var(--teal);padding:10px 0;font-size:14px}
+#field66{background-color:#0a1926;background-image:radial-gradient(circle,#285154 1px,transparent 1.2px),radial-gradient(circle,#133a4166,transparent 70%);background-size:18px 18px,100% 100%;height:315px;position:relative;overflow:hidden;border-radius:14px;border:1px solid #264557}
+#field66:before,#field66:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:135px;height:135px;border-radius:50%;border:1px solid #28525477;pointer-events:none}
+#field66:after{width:260px;height:260px}
+.north66,#scale66{position:absolute;color:var(--dim);font:12px system-ui;left:11px;top:10px}
+#scale66{top:auto;bottom:8px;border-top:2px solid currentColor;text-align:center;padding-top:2px;white-space:nowrap}
+#dots66 button{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);padding:0;min-height:0;width:29px;height:29px;font-size:13px;border:1px solid var(--teal);color:var(--teal);background:#123b40;border-radius:50%;z-index:1}
+#dots66 button[aria-pressed=true]{color:#10202b;background:var(--sun);border-color:var(--sun);box-shadow:0 0 0 5px #ffca7622,0 0 20px #ffca7633;z-index:2}
+#dots66 button:focus-visible{z-index:4}
+#dots66 .origin66{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:13px;height:13px;border:2px solid #fff;background:#489dff;z-index:1}
+#alert66{background:#362c22;color:#ffd299;border:1px solid #745433;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:14px}
+#notice66{padding:16px;background:#0d1924;border:1px solid var(--line);border-radius:10px}
+#notice66 p{padding:7px 0}
+#notice66 .row{gap:6px}
+#archive66 canvas{height:173px;touch-action:pan-y}
+#archive66 input{width:100%}
+#archive66 .metrics b{font-size:21px}
+@media(max-width:780px){.split66{grid-template-columns:1fr;gap:10px}#field66{height:270px}.estimate{padding:16px}}
+#totals66{margin:18px 0 16px}
+#read66{margin-block:10px 6px}
+#balance66{display:block;margin:0 0 20px}
+#bars66{margin-top:8px}
+#archive66 input::file-selector-button{color:var(--teal);background:#193a45;border:none;padding:7px 10px;border-radius:6px;cursor:pointer}
+
+#wifiBox{width:min(410px,94vw);color:inherit;background:#142534;border:1px solid var(--line);border-radius:16px;padding:22px}
+#wifiBox::backdrop{background:#030b15bb}#wifiBox input{display:block;width:100%;margin:6px 0 16px}
+#wifiRows button{width:100%;display:flex;justify-content:space-between;gap:12px;margin:6px 0;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}
+#wifiRows small{white-space:nowrap;color:var(--teal)}#wifiErr{color:var(--sun)}
 </style>
-<header><div class="title"><div class="logo"></div><div><h1>SQ6RT <span>Solar</span></h1><p>MeshCore · E22P-868M30S · v6</p></div></div><div id="status">Łączenie…</div></header>
-<nav id="tabs"><button>Przegląd</button><button>Radio</button><button>Zasilanie</button><button>Dziennik</button><button>Serwis</button></nav>
+<header><div class="title"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#192f3d"/><path d="M8 26a16 16 0 0 1 32 0z" fill="#ffca76"/><path d="M9 31h30m-25 5h20m-14 5h8" stroke="#6be6c5" stroke-width="2.6" stroke-linecap="round"/></svg><div><h1>SQ6RT <span>Solar</span></h1><p>MeshCore · E22P-868M30S</p></div></div><div id="status">Łączenie…</div></header>
+<nav id="tabs"><button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Przegląd</button><button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 12v9m-4 0h8M9 7q-4 4 0 8m6-8q4 4 0 8M6 4q-7 7 0 14M18 4q7 7 0 14M11 11h2"/></svg>Radio</button><button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></svg>Zasilanie</button><button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Dziennik</button><button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z"/></svg>Serwis</button></nav>
 <main>
-<article id="rescue" hidden><h2 class="warm">Awaria · <span id="reason"></span></h2><p>Tor radiowy wyłączony. Ponów inicjalizację lub otwórz Serwis i wgraj aktualizację po autoryzacji przez BLE.</p><button onclick="command('restart')">Uruchom ponownie</button></article>
+<dialog id="login6" aria-labelledby="loginTitle" style="max-width:min(390px,90vw);border:1px solid var(--line);border-radius:16px;background:#142534;color:#fff;padding:22px">
+<h2 id="loginTitle">Wymagane logowanie</h2><p>Odświeżanie wstrzymane. Zaloguj się, aby sprawdzić stan stacji.</p>
+<button class="primary" onclick="location.reload()">Zaloguj ponownie</button></dialog>
+<div id="alert66" role="status" hidden></div>
+<article id="rescue" hidden><h2 class="warm">Awaria · <span id="reason"></span></h2><p>Tor radiowy wyłączony. Ponów inicjalizację lub otwórz Serwis i wgraj aktualizację po zalogowaniu.</p><button onclick="command('restart')">Uruchom ponownie</button></article>
 <section class="grid">
-<article class="wide"><div class="row"><div><p>Profil LoRa</p><div class="signal" id="freq">—</div></div><div id="profile"></div><p id="powerTop"></p></div><div class="metrics" id="metrics"></div></article>
-<article class="wide"><div class="row"><h2>Ostatnie 24 godziny</h2><select id="plot" aria-label="Wielkość na wykresie"><option>Ruch radiowy</option><option>RSSI i szum</option><option>SNR</option><option>Napięcie</option><option>Prąd szczytowy</option><option>Energia</option><option>Akumulator · przepływy</option></select></div><canvas id="graph"></canvas><div class="row"><div id="legend"></div><button id="csv">Pobierz raport CSV</button></div></article>
+<div class="wide paired">
+<article id="hero">
+<div class="sky"><svg viewBox="0 0 560 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#153043"/><stop offset=".6" stop-color="#456173"/><stop offset="1" stop-color="#efac76"/></linearGradient><radialGradient id="light"><stop stop-color="#ffb356" stop-opacity=".65"/><stop offset="1" stop-color="#ff9e4c" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 0h560v200H0z" fill="url(#dusk)"/><circle cx="318" cy="120" r="126" fill="url(#light)"/><circle cx="318" cy="120" r="40" fill="#ffd28c"/>
+<g fill="none" stroke="#ffd4aa" opacity=".4"><path d="M172 82h64m-24 6h44m116 17h112m13 0h24m-59-5h104M207 126h185"/></g>
+<path d="m0 85 115 10 86 31 53-18 65 34 71-32 54 11 80-36 36 7v108H0" fill="#435969"/>
+<path d="m0 129 88-16 73 19 43-5 72 26 71-18 18 2 56-23 50-2 89-11v99H0" fill="#284354"/>
+<path d="m0 138 60-9 164 30 81 7 110-33 42 1 103-13v79H0" fill="#192f41"/>
+<path fill="#0c1b29" d="M0 160q122-26 200 9t186-20l44-14 40 3 90 19v43H0"/>
+<g stroke="#0c1b29" fill="none" stroke-linecap="round"><path stroke-width="4" d="m411 144 21-92 21 92M432 52V32"/><path stroke-width="2" d="m418 118 26-15-19-16 12-10-6-10m14 51-25-15 18-16-10-10 4-10m-19 69 32-18m5 18-32-18M416 91h32m-28-18h24"/></g>
+<g stroke="#99f9e3" stroke-linecap="round" fill="none" stroke-width="2.5"><path d="M421 28q-13 12 0 24m22-24q13 12 0 24"/><path opacity=".55" d="M413 19q-22 21 0 42m38-42q22 21 0 42"/><path opacity=".28" d="M405 10q-31 30 0 60m54-60q31 30 0 60"/></g><circle cx="432" cy="40" r="5" fill="#9bffe6"/></svg></div>
+<div class="heroData"><div class="eyebrow">Profil LoRa</div><div class="signal" id="freq">—</div><div id="profile"></div><button id="powerTop" onclick="show(1);el('peerTools').parentElement.scrollIntoView()">Sąsiedzi →</button></div>
+<div class="metrics" id="metrics" aria-label="Liczniki od startu"></div></article>
+<article id="quick">
+<div class="row"><h2>Zasilanie</h2><button class="ghost" onclick="show(2)">Przepływ →</button></div>
+<div id="instant"></div><p id="quickState" class="hint">Oczekiwanie na pomiar</p>
+</article></div>
+<article class="wide" id="inspector">
+<div class="row"><div><div class="eyebrow">Historia godzinowa</div><h2 id="chartTitle">Ruch radiowy</h2></div>
+<div class="row tools"><select id="plot" aria-label="Wielkość na wykresie"><option>Ruch radiowy</option><option>RSSI i szum</option><option>SNR</option><option>Napięcie</option><option>Prąd szczytowy</option><option>Energia</option><option>Akumulator · przepływy</option></select>
+<div class="switch" id="span" role="group" aria-label="Zakres wykresu"><button>6 h</button><button>12 h</button><button>24 h</button></div></div></div>
+<div id="legend" class="row"></div>
+<canvas id="graph" tabindex="0" role="slider" aria-label="Godzina na wykresie. Użyj klawiszy strzałek."></canvas>
+<div class="row foot65"><div id="probe" aria-live="polite"></div><button id="csv" class="ghost">Pobierz CSV ↓</button></div>
+</article>
+<article id="compare"><div class="row"><h2>Porównanie okresów</h2><select id="pair" aria-label="Długość okresów"><option value="1">2 × 1 h</option><option value="3">2 × 3 h</option><option value="6" selected>2 × 6 h</option></select></div>
+<div id="diff"></div><p id="comNote"></p></article>
+<article id="traffic"><div class="row"><h2>Ruch od startu</h2><span class="tag" id="errorShare"></span></div>
+<div id="rxParts"></div><dl id="rateStats"></dl>
+<p>Udział błędów dotyczy prób odczytu ramek. Nie określa strat w całej sieci.</p></article>
 <article><h2>Ostatni odbiór</h2><dl id="signal"></dl></article>
 <article><h2>Stan stacji</h2><dl id="system"></dl></article>
 </section>
@@ -78,27 +318,105 @@ footer{padding-top:20px;padding-bottom:36px}
 <p>Wyślij <code>svc ping</code> z konsoli administratora SQ6RT dom. Dachowy repeater wyśle jedną wiadomość bezpośrednią i poczeka na ACK do 30 sekund.</p>
 <label>Odstęp ogłoszeń lokalnych<select id="interval"><option value="60">60 min</option><option value="120">120 min</option><option value="240">240 min</option><option value="0">Wyłączone</option></select></label>
 <div class="row"><button onclick="command('interval '+el('interval').value)">Zapisz</button><button onclick="command('advert')">Wyślij ogłoszenie</button></div></article>
-<article class="wide"><h2>Sąsiedzi · ogłoszenia bezpośrednie</h2><div class="table" id="peers"></div></article>
+<article class="wide"><div class="row"><h2>Sąsiedzi · ogłoszenia bezpośrednie</h2><span class="tag" id="peerNum"></span></div>
+<div id="peerTools"><input id="peerQ" type="search" placeholder="Szukaj nazwy lub ID" aria-label="Szukaj sąsiada">
+<select id="peerOrder" aria-label="Sortowanie sąsiadów"><option value="3">Ostatnio słyszani</option><option value="4">Najwięcej ogłoszeń</option><option value="5">Najwyższy RSSI</option><option value="6">Najwyższy SNR</option><option value="2">Nazwa A–Z</option></select>
+<button id="peerExport">CSV listy ↓</button></div><div id="geo66">
+<div class="row"><div><div class="eyebrow">Pozycje z ogłoszeń</div><h3>Mapa sąsiadów</h3></div><span id="count66" class="tag"></span></div>
+<div class="split66" id="geoBody">
+<div id="field66"><div class="north66">▲ N</div><div id="dots66"></div><small id="scale66"></small></div>
+<div><label>Wybrany węzeł<select id="node66"></select></label><dl id="spot66"></dl>
+<details><summary>Odległość od mojej stacji</summary>
+<div class="row"><label>Szerokość °<input id="lat66" type="number" step="any" min="-90" max="90" placeholder="±90"></label>
+<label>Długość °<input id="lon66" type="number" step="any" min="-180" max="180" placeholder="±180"></label></div>
+<p>Wpisane położenie zostaje tylko w otwartej karcie.</p></details></div>
+</div><p id="mapHint"></p></div>
+
+<div class="table" id="peers"></div>
+<details><summary>Historia 1000 stacji · flash</summary>
+<p>Ogłoszenia bezpośrednie i przekazane. Czas pochodzi od nadawcy. Niezmienione dane zapisujemy co najwyżej raz na 30 min.</p>
+<button id="load1000">Wczytaj historię</button> <input id="q1000" placeholder="Nazwa lub ID" aria-label="Szukaj w historii">
+<p id="info1000" role="status"></p><div class="table" id="list1000"></div></details></article>
 </section>
 <section class="grid" hidden>
-<article class="wide"><div class="row"><h2>Energia · INA3221</h2><span class="warm" id="alarm"></span></div>
-<div class="rails">
-<div><small>01　PANEL PV</small><b id="pvW"></b><dl id="pv"></dl></div>
-<div><small>02　AKUMULATOR</small><b id="batW"></b><dl id="bat"></dl></div>
-<div><small>03　REPEATER 5 V</small><b id="outW"></b><dl id="out"></dl></div>
-</div><div class="row"><strong id="direction"></strong><button onclick="el('plot').selectedIndex=5;show(0)">Wykres 24 h i CSV ↗</button></div>
-<p>Energia od startu · dodatni bilans akumulatora oznacza ładowanie. Maksima dotyczą uśrednionych próbek.</p>
-<dl id="extremes"></dl></article>
+<article class="wide" id="plant">
+<div class="row"><div><div class="eyebrow">INA3221　/　3 kanały</div><h2>Przepływ energii</h2></div><div class="row"><span id="alarm"></span><button id="motion" aria-pressed="false">Wstrzymaj ruch</button></div></div>
+<div class="flow" id="flow">
+<div class="wire solar" id="wire0"><i></i></div><div class="wire load" id="wire2"><i></i></div><div class="wire cell" id="wire1"><i></i></div>
+<div class="hub" aria-label="Układ zasilania"><svg viewBox="0 0 32 32"><path d="M19 2 6 19h9l-2 11 13-18h-9z" fill="#d0fff2"/></svg></div>
+<div class="device solar">
+<svg viewBox="0 0 160 110" aria-hidden="true">
+<defs><linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#6ac6f3"/><stop offset="1" stop-color="#144070"/></linearGradient><radialGradient id="sunlight"><stop stop-color="#ffbf52" stop-opacity=".48"/><stop offset="1" stop-color="#ffac46" stop-opacity="0"/></radialGradient></defs>
+<g id="sun"><circle cx="119" cy="27" r="44" fill="url(#sunlight)"/><circle cx="119" cy="27" r="13" fill="#ffca68"/><path stroke="#ffd484" stroke-width="2.5" stroke-linecap="round" d="M119 5v4m0 36v4m-22-22h4m36 0h4m-38-16 3 3m26 26 3 3m-32 0 3-3m26-26 3-3"/></g>
+<ellipse cx="76" cy="97" rx="60" ry="6" fill="#020c18" opacity=".6"/>
+<path stroke="#8da8c0" stroke-width="4" d="m75 71 1 22m-21 2 43-2m-65-6 14 7m57-15 10 7"/>
+<path fill="#37658b" stroke="#90c2e1" d="m18 73 23-45 95 9v6l-24 47-94-10Z"/>
+<g transform="matrix(.96 .1 -.47 .91 42 27)"><rect width="98" height="51" rx="2" fill="url(#glass)" stroke="#d4edff" stroke-width="3"/><path stroke="#c1eaff" stroke-width="1" opacity=".85" d="M16 0v51M33 0v51M49 0v51M65 0v51M82 0v51M0 17h98M0 34h98"/><path fill="#fff" opacity=".13" d="M2 2h48L10 49H2Z"/></g></svg>
+<h3>Panel PV</h3><b id="pvW">—</b><div class="vi" id="vi0"></div><small id="state0"></small></div>
+<div class="device cell">
+<svg viewBox="0 0 160 110" aria-hidden="true"><defs><linearGradient id="pack" x2="0" y2="1"><stop stop-color="#268e83"/><stop offset="1" stop-color="#154446"/></linearGradient></defs>
+<ellipse cx="80" cy="94" rx="58" ry="8" fill="#020c18" opacity=".6"/><path fill="#0e3c3a" stroke="#68e7c4" d="m28 30 18-11h80l8 6v55l-16 11H32l-4-4z"/>
+<path d="m29 30 17-11h80l8 6-16 11-89-1z" fill="#70c3ba"/><rect x="28" y="30" width="90" height="61" rx="6" fill="url(#pack)" stroke="#a1ffe6" stroke-width="2"/>
+<path d="M44 25v-9h16v9M95 25v-9h16v9" fill="#afd2dd" stroke="#95b5ce" stroke-width="2"/>
+<path d="M40 43h10m-5-5v10m49-5h10" stroke="#eefff9" stroke-width="2.5" stroke-linecap="round"/><path d="M78 40 56 65h15l-4 16 24-27H76z" fill="#a2ffe4"/></svg>
+<h3>Akumulator</h3><b id="batW">—</b><div class="vi" id="vi1"></div><small id="state1"></small></div>
+<div class="device load">
+<svg viewBox="0 0 160 110" aria-hidden="true"><defs><linearGradient id="case" x2=".7" y2="1"><stop stop-color="#7095c1"/><stop offset="1" stop-color="#223e61"/></linearGradient></defs>
+<ellipse cx="81" cy="96" rx="59" ry="7" fill="#020c18" opacity=".65"/>
+<path d="M97 52V14" stroke="#baddff" stroke-width="5" stroke-linecap="round"/><path d="M97 52V39" stroke="#739ac9" stroke-width="10"/>
+<g fill="none" stroke="#87c7ff" stroke-width="2.8" stroke-linecap="round"><path d="M85 11q-10 9 0 18m24-18q10 9 0 18"/><path opacity=".6" d="M77 4Q60 20 77 36m40-32q17 16 0 32"/></g>
+<path d="M27 58 47 45h78l8 7v29L113 95H33l-6-6z" fill="#284560" stroke="#a6d7fc"/><path fill="#96bad9" d="m28 58 19-13h77l8 7-20 13z"/>
+<rect x="27" y="58" width="86" height="37" rx="6" fill="url(#case)" stroke="#c4e5ff" stroke-width="1.7"/><rect x="37" y="68" width="46" height="16" rx="3" fill="#102840"/><path d="M44 80v-4m6 4v-7m6 7v-9m6 9v-5m6 5v-6m6 6v-8" stroke="#92ccff" stroke-width="3"/><circle cx="98" cy="76" r="3" fill="#b3daff"/></svg>
+<h3>Stacja 5 V</h3><b id="outW">—</b><div class="vi" id="vi2"></div><small id="state2"></small></div>
+</div>
+<div class="row flowFoot"><strong id="direction">Oczekiwanie na pomiar</strong><span id="age"></span></div><p id="calState"></p>
+</article>
+<article class="wide" id="reserve66">
+<div class="row"><div><div class="eyebrow">Scenariusz bez słońca</div><h2>Na ile wystarczy energia?</h2></div><span class="tag">Szacunek</span></div>
+<div class="split66">
+<div><label>Dostępna energia ponad rezerwę · Wh<input id="wh66" type="number" step="any" min="0" max="100000" placeholder="Odczyt z BMS lub własna wartość"></label>
+<label>Pobór z akumulatora<select id="source66"><option>Historia bez produkcji PV</option><option>Własny pomiar mocy</option></select></label>
+<label id="custom66" hidden>Średni pobór z ogniw · W<input type="number" min="0.001" max="10000" step="any" id="watts66"></label></div>
+<div class="estimate"><small>Praca do osiągnięcia rezerwy</small><strong id="hours66">—</strong><p id="method66"></p><div id="meter66"></div><div class="row"><small>0 h</small><small>12 h</small><small>24 h</small></div></div></div>
+<p>Podaj użyteczne Wh pozostałe do wybranego progu. To symulacja przy stałym poborze. Wartość nie aktualizuje się sama i znika po odświeżeniu strony.</p>
+</article>
+
+<article class="wide" id="sessionPower"><div class="row"><h2>Od uruchomienia</h2><button onclick="el('plot').selectedIndex=5;range65=24;focus65=null;offLines.clear();show(0);el('inspector').scrollIntoView()">Wykres 24 h i CSV →</button></div>
+<div class="rails"><div><small>Panel PV</small><dl id="pv"></dl></div><div><small>Akumulator</small><dl id="bat"></dl></div><div><small>Stacja 5 V</small><dl id="out"></dl></div></div>
+<dl id="extremes"></dl><p>Prąd dodatni na kanale akumulatora oznacza ładowanie. Maksima dotyczą uśrednionych próbek. Ruch na schemacie wskazuje kierunek na każdej szynie, nie mierzy strat przetwornic.</p></article>
 <article class="wide" id="balance"><div class="row"><h2>Bilans energii</h2><select id="when" aria-label="Okres bilansu"><option>Bieżąca doba pracy</option><option>Poprzednia doba</option><option>Cała historia · do 7 dób</option></select></div>
 <div class="metrics" id="totals"></div><dl id="yield6"></dl>
-<p id="coverage"></p><p>Uzysk równoważny to czas, przez jaki panel 10 W przy pełnej mocy wytworzyłby zmierzoną energię. Wynik zależy również od obciążenia i stanu naładowania ogniw.</p></article>
+<p id="coverage"></p><div class="row"><label for="rated">Moc znamionowa panelu · Wp</label><input id="rated" type="number" step="any" min="0.01" max="100000" placeholder="np. 10"></div>
+<p id="equivalent"></p><p>Uzysk podzielony przez moc znamionową. Wynik zależy też od obciążenia i stanu ogniw. Wartość Wp pamięta ta przeglądarka.</p></article>
 <article class="wide" id="trend"><div class="row"><h2>Przebieg pomiarów</h2><div class="row">
 <select id="rail" aria-label="Kanał"><option>Panel PV</option><option>Akumulator</option><option>Stacja 5 V</option></select>
 <select id="period" aria-label="Historia"><option>120 sekund</option><option>6 godzin</option><option selected>24 godziny</option></select></div></div>
 <p id="range6"></p><div class="chart6"><div class="row"><strong>Napięcie · V</strong><span id="stat0"></span></div><canvas id="scope0" aria-label="Napięcie · V"></canvas></div><div class="chart6"><div class="row"><strong>Prąd · mA</strong><span id="stat1"></span></div><canvas id="scope1" aria-label="Prąd · mA"></canvas></div><div class="chart6"><div class="row"><strong>Moc · W</strong><span id="stat2"></span></div><canvas id="scope2" aria-label="Moc · W"></canvas></div><div class="row"><p id="cursor6">Dotknij wykresu, aby odczytać wartości.</p><button id="samples6">CSV kanału</button></div></article>
 <article class="wide"><div class="row"><h2>Uzysk i zużycie · Wh</h2><button id="daysCSV">CSV bilansu</button></div>
-<div class="table" id="week"></div><p>Każda doba trwa 24 godziny od uruchomienia. Złoty pasek pokazuje uzysk, niebieski pobór. Dane są w RAM i zerują się po restarcie.</p></article>
-<article><h2>Alarm napięcia akumulatora</h2><p>Adafruit 6062 · 0x40 · SDA 20 · SCL 21<br>Próg ostrzegawczy 2500–4200 mV. Powrót 100 mV powyżej progu. Wpisz 0, by wyłączyć alarm. Brak odcięcia zasilania.</p>
+<div id="sunChart" role="group" aria-label="Wybierz dobę"></div><p id="dayDetail" aria-live="polite"></p>
+<div class="table" id="week"></div><p>Doba to 24 godziny pracy. Złoty pasek pokazuje uzysk, niebieski pobór. Okresy liczą czas pracy, bez czasu wyłączenia. Surowe próbki i liczniki sesji zerują się po restarcie. Historia godzinowa i dobowa jest zapisywana co 30 minut, jeśli jest miejsce. <span id="saveState"></span></p></article>
+<article class="wide" id="archive66">
+<div class="row"><div><div class="eyebrow">Archiwum MQTT · komputer</div><h2>Bilans długoterminowy</h2></div>
+<select id="range66" aria-label="Zakres archiwum"><option value="30">30 dni</option><option value="365">365 dni</option></select></div>
+<div id="chart66" hidden>
+<div class="metrics" id="totals66"></div>
+<div class="row"><p><span style="color:var(--sun)">● Panel</span>　<span style="color:var(--teal)">● Moduł</span> · Wh</p><small id="dates66"></small></div>
+<canvas id="bars66" tabindex="0" aria-label="Energia w archiwum. Użyj strzałek."></canvas>
+<p id="read66"></p><small id="balance66"></small></div>
+<p>Wczytaj historia.json z programu Archiwum-Mac.command. Dane pozostają w tej karcie. Sumy obejmują tylko zmierzony czas. Kropka zamiast słupków oznacza brak pomiarów.</p>
+<input type="file" id="history66" accept=".json" aria-label="Wczytaj historia.json">
+<p id="result66" role="status"></p></article>
+
+<article><h2>Boczniki · mΩ</h2><p>Sprawdź oznaczenie każdego rezystora. R050 oznacza 50, R100 oznacza 100. Wartość ujemna odwraca kierunek prądu w odczycie. Zmiana skali rozpocznie nową historię.</p>
+<label>PV<input id="sh0" type="number" step="1"></label>
+<label>Akumulator<input id="sh1" type="number" step="1"></label>
+<label>Stacja 5 V<input id="sh2" type="number" step="1"></label>
+<button id="saveSh">Zatwierdź wartości</button></article>
+<article><h2>Energia nadawania</h2><dl id="packetCost"></dl>
+<p>Szacunek dodatkowej energii TX na podstawie średniego czasu nadawania od startu i różnicy mocy między TX a nasłuchem. Wpisz zmierzoną różnicę dla bieżącej nastawy. Nie uwzględnia rozruchu. Próbki co sekundę nie mierzą pojedynczego impulsu.</p>
+<label>Dodatkowa moc TX, mW<input id="excess" type="number" min="0"></label>
+<label>Niepewność mocy, ±mW<input id="uncert" type="number" min="0"></label></article>
+<article><h2>Alarm napięcia akumulatora</h2><p>INA3221 · 0x40 · SDA 20 · SCL 21<br>Próg ostrzegawczy 2500–4200 mV. Powrót 100 mV powyżej progu. Wpisz 0, by wyłączyć alarm. Brak odcięcia zasilania.</p>
 <label>Alarm, mV<input id="limit" type="number" min="0" max="4200"></label>
 <button id="meter">Zapisz próg</button></article>
 <article><h2>Raportowanie</h2><p>Co minutę podczas pracy w domowym Wi-Fi. Lokalny broker MQTT, port 1883, bez logowania. Temat <code>sq6rt/solar/state</code>.</p>
@@ -106,21 +424,55 @@ footer{padding-top:20px;padding-bottom:36px}
 <p>Raport przez LoRa wywołasz poleceniem <code>svc power</code>.</p></article>
 </section>
 <section class="grid" hidden>
+<article class="wide"><div class="row"><h2>Powiadomienia</h2><button id="beep66">Włącz dźwięk</button></div>
+<p>Ostatnie 10 zmian od otwarcia karty. Ostrzeżenia dotyczą napięcia, radia, odczytów i połączenia. Po synchronizacji czasu sprawdzam też produkcję PV do 0,01 Wh w pełnej godzinie między 10 a 15 w Polsce.</p>
+<div id="notice66"><div id="log66">Brak ostrzeżeń w tej sesji.</div></div></article>
 <article class="wide"><h2>Restarty i zdarzenia · pamięć trwała</h2><pre id="events"></pre></article>
 <article class="wide"><h2>Ostatnie 32 ramki</h2><p>Czas od startu · kierunek · rozmiar · RSSI · SNR</p><pre id="log"></pre></article>
 </section>
 <section class="grid" hidden>
-<article><h2>Sesja serwisowa</h2><dl id="session"></dl><div class="row"><button onclick="command('svc extend')">Przedłuż o 15 min</button><button onclick="command('svc off')">Wyłącz Wi-Fi i BLE</button></div></article>
+<article class="wide"><div class="row"><h2>Uprawnienia węzłów</h2><button id="rolesList">Odśwież listę</button></div>
+<p>Wybierz zapisany węzeł lub wklej pełny klucz publiczny urządzenia domowego. Sprawdź go na urządzeniu przed nadaniem dostępu.</p>
+<div id="rolesRows"></div>
+<form id="rolesForm">
+<label>Klucz publiczny MeshCore<input required id="rolesKey" pattern="[a-fA-F0-9]{64}" autocomplete="off" spellcheck="false" placeholder="64 znaki szesnastkowe"></label>
+<label>Rola węzła<select id="rolesMode"><option value="W">Włączanie Wi-Fi i status</option><option value="A">Administrator dachu</option><option value="D">Usuń dostęp</option></select></label>
+<p>Administrator może zmieniać ustawienia, hasła i uprawnienia innych węzłów.</p>
+<button class="primary" id="rolesSave">Zapisz uprawnienia</button><p id="rolesMsg" role="status"></p></form></article>
+<article><h2>Sesja serwisowa</h2><dl id="session"></dl>
+<label>Czas Wi-Fi<select id="win4"><option>5 min</option><option>15 min</option><option>30 min</option><option selected>60 min</option><option>Bez limitu</option></select></label>
+<p><label><input id="auto4" type="checkbox" style="width:auto"> Włącz domowe Wi-Fi po restarcie</label></p>
+<button id="save4">Zapisz czas i start Wi-Fi</button><p id="result4" role="status"></p>
+<p>Bez limitu także w trybie AP. Większy pobór energii. W trybie ratunkowym obowiązuje 60 min.</p><pre id="rfInit"></pre><button id="report66" disabled>Pobierz raport testowy ↓</button><p>Ostatni odczyt, rozruch radia, energia i restarty. Bez adresów sieci, haseł i pozycji.</p><div class="row"><button onclick="command('svc extend')">Odnów sesję</button><button onclick="command('svc off')">Wyłącz Wi-Fi i BLE</button></div></article>
 <article><h2>Hasło panelu WWW</h2><p>Login <bdi>admin</bdi> · 8–48 znaków ASCII bez spacji. Użyj unikalnego hasła. Połączenie HTTP, zmieniaj hasło tylko w zaufanej sieci lub bezpośrednio w Wi-Fi stacji.</p>
 <label>Nowe hasło<input type="password" maxlength="48" id="newPW" autocomplete="new-password"></label>
 <label>Powtórz hasło<input type="password" maxlength="48" id="checkPW" autocomplete="new-password"></label>
 <button class="primary" id="updatePW">Zmień hasło WWW</button><p role="status" id="pwResult"></p><p>Hasło Wi-Fi i PIN BLE pozostają bez zmian. Odzyskiwanie przez konsolę administratora <code>svc webreset</code>.</p></article>
-<article id="network" hidden><h2>Domowe Wi-Fi</h2><label>SSID 2,4 GHz<input id="ssid" maxlength="32"></label><label>Hasło<input id="pass" type="password" maxlength="63" autocomplete="new-password"></label><button id="save">Zapisz sieć</button></article>
+<article id="network" hidden><h2>Domowe Wi-Fi</h2>
+<p>Sieci 2,4 GHz z hasłem · WPA Personal</p>
+<button id="scan">Szukaj sieci</button> <button id="manual">Wpisz ręcznie</button>
+<p id="scanMsg" role="status"></p><div id="wifiRows"></div>
+<dialog id="wifiBox" aria-labelledby="wifiTitle">
+<form id="wifiForm"><h2 id="wifiTitle">Połącz z Wi-Fi</h2>
+<label>Nazwa sieci<input id="ssid" required maxlength="32" autocapitalize="none" spellcheck="false"></label>
+<label>Hasło<input id="pass" type="password" required minlength="8" maxlength="63" autocomplete="new-password"></label>
+<p id="wifiErr" role="alert"></p><div class="row"><button type="button" id="cancelNet">Anuluj</button><button class="primary" id="save">Zapisz i połącz</button></div></form></dialog></article>
 <article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
-<article class="wide"><h2>Aktualizacja OTA</h2><p>Wyślij <code>svc ota</code> ze spacją i sumą SHA-256 nowego obrazu z konsoli administratora lub BLE. Wybierz plik aplikacji ESP32-C3.</p><div class="row"><input id="file" type="file" accept=".bin"><button id="upload" class="primary">Wgraj i uruchom</button></div><progress id="progress" value="0" max="1"></progress><p id="otaText"></p></article>
+<article class="wide" id="update">
+<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc6H6</span></div>
+<div class="row"><input aria-label="Aplikacja ESP32-C3" id="file" type="file" accept=".bin"><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
+<p>Wybierz obraz aplikacji <code>.bin</code>. Porównaj SHA-256 z wydaniem. Potwierdź aktualizację w tym panelu.</p>
+<code id="approval" hidden></code>
+<div class="tracker" id="tracker">
+<div class="row"><h3 id="stage">Wybór pliku</h3><b id="pct">0%</b></div>
+<progress id="progress" value="0" max="1" aria-label="Potwierdzony zapis obrazu"></progress>
+<div id="steps"><span>Plik</span><span>Zapis</span><span>Kontrola</span><span>Restart</span><span>Radio</span></div>
+<div class="metrics" id="otaStats"></div>
+<p role="status" id="otaText">Po aktualizacji panel spróbuje połączyć się ponownie. Pozostaw tę kartę otwartą.</p>
+<button id="retryBoot" hidden>Sprawdź połączenie ponownie</button></div></article>
 </section>
-<footer><span>Solar v6 · ESP32-C3</span><span id="updated"></span></footer>
+<footer><span>SolarMesh 6.6-rc6H6 · ESP32-C3</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -128,7 +480,11 @@ const tabs=[...el('tabs').children],pages=[...document.querySelectorAll('main>se
 let data=[],hours=[],busy=false,reading=false,first=true,timer;
 function show(i){
  tabs.forEach((tab,n)=>{tab.setAttribute('aria-current',n===i);pages[n].hidden=n!==i});
- if(i===0)draw();if(i===2)loadEnergy();
+ if(i===4&&!busy&&!loginNeeded)rolesUpdate("list");
+ if(i===0)draw();if(i===1)map66();if(i===2)draw66();
+ if(!busy)window.scrollTo(0,0);
+ if(i===2){if(!reading&&!busy)refresh();else lastFull=0}
+ if(!busy)history.replaceState(null,'','#'+['start','radio','zasilanie','dziennik','serwis'][i]);
 }
 tabs.forEach((tab,n)=>tab.onclick=()=>show(n));
 function note(s){el('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>el('msg').textContent='',6000)}
@@ -150,110 +506,630 @@ function seconds(s){
 const series=[
  [[2,'RX'],[3,'TX'],[4,'Przekazane']],[[5,'RSSI · dBm'],[7,'Szum · dBm']],[[6,'SNR · dB']],[[9,'Akumulator · V'],[14,'PV · V'],[15,'Wyjście · V']],[[10,'Akumulator · mA'],[16,'PV · mA'],[17,'Wyjście · mA']],[[11,'Bilans aku · Wh'],[12,'PV · Wh'],[13,'Pobór · Wh']],[[18,'Ładowanie · Wh'],[19,'Rozładowanie · Wh']]
 ];
+const ink65=['#6be6c5','#ffca76','#8dc6ff'];
+const spans=[6,12,24],offLines=new Set();
+let range65=24,focus65=null,peers65=[];
+function populated(r){return r&&r.length>=20&&(+r[1]===0||r.slice(2,9).some(Number))}
+function val65(r,col){
+ if(!populated(r)||((col===5||col===6)&&!+r[2])||(col>=9&&!+r[8])||(col===7&&!+r[7]))return null;
+ return Number.isFinite(+r[col])?+r[col]:null;
+}
+const age65=a=>a?'−'+a+' h':'Teraz';
+const num65=(v,n=1)=>Number.isFinite(v)?v.toFixed(n).replace('.',','):'—';
+function coverage65(rows){
+ const ms=rows.reduce((s,r)=>s+Math.min(3600000,Math.max(0,+r[20]||0)),0);
+ const total=rows.reduce((s,r)=>s+(+r[1]?3600000:Math.min(3600000,+data[65]||0)),0);
+ return total?Math.min(100,100*ms/total):null;
+}
+function quick65(d,meter){
+ const rows=[[12,38,'Panel PV','W',1],[9,41,'Akumulator','V',0],[13,48,'Stacja 5 V','W',2]];
+ el('instant').replaceChildren(...rows.map(([k,pos,label,unit,c])=>{
+  const div=node('div',''),b=node('b',meter?num65(+d[pos],3)+' '+unit:'—');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 100 32');svg.setAttribute('preserveAspectRatio','none');
+  const desc=label+' · '+(k===9?'średnie napięcie':'średnia moc')+' · do 24 h';
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',desc);div.title=desc;
+  const pts=hours.map(r=>{
+   const v=val65(r,k);
+   return [+r[1],k===9||v===null?v:+r[20]>0?v*3600000/r[20]:null];
+  }).filter(a=>a[1]!==null);
+  const vals=pts.map(a=>a[1]),hi=Math.max(...vals),lo=Math.min(...vals);
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',pts.map(([a,v],j)=>(j&&pts[j-1][0]===a+1?'L':'M')+(98-a*96/23)+' '+(hi===lo?16:29-(v-lo)*26/(hi-lo))+'h.1').join(' '));
+  path.setAttribute('fill','none');path.setAttribute('stroke',ink65[c]);path.setAttribute('stroke-width','2');
+  path.setAttribute('stroke-linecap','round');svg.append(path);b.style.color=ink65[c];
+  div.append(node('span',label),svg,b);return div;
+ }));
+ const hint=el('quickState');
+ hint.textContent=!meter?'Brak świeżego pomiaru':(+d[21]?'Niskie napięcie · ':'')+el('direction').textContent+(!+d[53]?' · sprawdź boczniki':'');
+ hint.style.color=!meter||+d[21]||!+d[53]?'var(--sun)':'var(--teal)';
+}
+function window65(){
+ return Array.from({length:range65},(_,i)=>hours.find(r=>+r[1]===range65-1-i));
+}
 function draw(){
  const canvas=el('graph'),w=canvas.clientWidth,h=canvas.clientHeight;
- if(!w||!hours.length)return;
+ if(!w)return;
  const scale=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*scale;canvas.height=h*scale;
- const ctx=canvas.getContext('2d'),colors=['#63e1bf','#ffb75c','#8ebeff'];
- ctx.scale(scale,scale);ctx.font='11px monospace';
- const chart=series[el('plot').selectedIndex];
- const lines=chart.map(([col])=>hours.map(r=>{
-  if(+r[1]>Math.floor(data[0]/3600) || ((col===5||col===6)&&!+r[2]) || (col>=9&&!+r[8]) || (col===7&&!+r[7]))return null;
-  return Number(r[col]);
- }));
- const values=lines.flat().filter(x=>x!==null);
+ const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.font='11px system-ui';
+ const index=el('plot').selectedIndex,chart=series[index],rows=window65();
+ const lines=chart.map(([col])=>rows.map(r=>val65(r,col)));
+ const values=lines.filter((l,j)=>!offLines.has(j)).flat().filter(x=>x!==null);
  let lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):1;
- if(chart===series[0])lo=0;
- if(lo===hi){if(chart!==series[0])lo-=1;hi+=1}
- const x=i=>54+i*(w-65)/23,y=v=>12+(hi-v)*(h-42)/(hi-lo);
- ctx.strokeStyle='#30404e';ctx.fillStyle='#a4b4c6';
+ if(index===0||index>=4){lo=Math.min(0,lo);hi=Math.max(0,hi)}
+ if(lo===hi){if(index!==0)lo-=.1;hi+=index===0?4:.1}
+ const x=i=>45+i*(w-62)/(range65-1),y=v=>15+(hi-v)*(h-43)/(hi-lo);
+ const stroke=(x1,y1,x2,y2,clr)=>{ctx.beginPath();ctx.strokeStyle=clr;ctx.lineWidth=1;ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+ ctx.fillStyle='#a1b5c6';ctx.textAlign='right';
  for(let i=0;i<5;i++){
   const v=lo+(hi-lo)*i/4;
-  ctx.fillText(String(+v.toFixed(hi-lo<1?3:1)),0,y(v)+4);
-  ctx.beginPath();ctx.moveTo(54,y(v));ctx.lineTo(w-7,y(v));ctx.stroke();
+  ctx.fillText(num65(v,hi-lo<.1?3:hi-lo<=1?2:hi-lo<10?1:0),38,y(v)+4);
+  stroke(45,y(v),w-14,y(v),'#283c4c');
  }
- for(const i of [0,6,12,18,23])ctx.fillText(i===23?'teraz':'−'+(23-i)+'h',x(i)-(i===23?23:9),h-6);
- if(!values.length)ctx.fillText('Brak próbek',w/2-20,h/2-10);
- el('legend').replaceChildren();
- lines.forEach((line,n)=>{
-  ctx.strokeStyle=ctx.fillStyle=colors[n];ctx.lineWidth=2;
-  const label=node('span','● '+chart[n][1]+'  ');label.style.color=colors[n];el('legend').append(label);
-  line.forEach((v,i)=>{
-   if(v===null)return;
-   if(i&&line[i-1]!==null){ctx.beginPath();ctx.moveTo(x(i-1),y(line[i-1]));ctx.lineTo(x(i),y(v));ctx.stroke()}
-   ctx.beginPath();ctx.arc(x(i),y(v),2.6,0,Math.PI*2);ctx.fill();
-  });
+ if(lo<0&&hi>0)stroke(45,y(0),w-14,y(0),'#8296a8');
+ const marks=w>490?5:3;
+ for(let j=0;j<=marks;j++){
+  const a=Math.round((range65-1)*j/marks);
+  ctx.textAlign=a?'center':'right';ctx.fillText(age65(a),x(range65-1-a)+(a?0:12),h-4);
+ }
+ const digits=[0,1,2,3,1,3,3][index];
+ const sel=range65-1-(focus65||0);
+ const graph=el('graph');
+ graph.setAttribute('aria-valuemin',0);graph.setAttribute('aria-valuemax',range65-1);graph.setAttribute('aria-valuenow',sel);
+ const info=chart.map(([col,label],j)=>label+' '+num65(lines[j][sel],digits));
+ graph.setAttribute('aria-valuetext',age65(focus65)+' · '+info.join(' · '));
+ const legend=el('legend');
+ if(legend.dataset.plot!==String(index)){
+  legend.dataset.plot=String(index);
+  legend.replaceChildren(...chart.map(([col,label],j)=>{
+   const b=node('button',label);b.style.setProperty('--key',ink65[j]);b.append(node('strong',''));
+   b.onclick=()=>{if(offLines.has(j))offLines.delete(j);else if(offLines.size<chart.length-1)offLines.add(j);draw()};
+   return b;
+  }));
+ }
+ if(!values.length){ctx.textAlign='center';ctx.fillText('Brak próbek w tym okresie',w/2+14,h/2-9)}
+ el('chartTitle').textContent=index===0?'Aktywność stacji':index<3?'Jakość sygnału':'Zasilanie stacji';
+ [...el('span').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(range65===spans[j])));
+ lines.forEach((line,j)=>{
+  const b=legend.children[j],color=ink65[j];
+  b.setAttribute('aria-pressed',String(!offLines.has(j)));
+  b.lastChild.textContent=num65(line[sel],digits);
+  if(offLines.has(j))return;
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';
+  let i=0;
+  while(i<range65){
+   if(line[i]===null){i++;continue}
+   const first=i;
+   ctx.beginPath();ctx.moveTo(x(i),y(line[i]));
+   while(i+1<range65&&line[i+1]!==null){i++;ctx.lineTo(x(i),y(line[i]))}
+   ctx.stroke();
+   if(j===0){
+    const fill=ctx.createLinearGradient(0,14,0,h-28);
+    fill.addColorStop(0,color+'40');fill.addColorStop(1,color+'00');
+    ctx.lineTo(x(i),h-28);ctx.lineTo(x(first),h-28);ctx.fillStyle=fill;ctx.fill();
+   }
+   i++;
+  }
+  ctx.fillStyle=color;
+  line.forEach((v,i)=>{if(v===null)return;ctx.beginPath();ctx.arc(x(i),y(v),i===sel?4.7:2.4,0,Math.PI*2);ctx.fill()});
  });
+ ctx.setLineDash([3,5]);stroke(x(sel),8,x(sel),h-26,'#b1d6db9a');
+ const r=rows[sel],cov=r&&coverage65([r]);
+ const summary=populated(r)?'RX '+r[2]+' · TX '+r[3]+(+r[8]?' · PV '+num65(+r[12],2)+' Wh · Aku '+num65(+r[9],3)+' V':' · brak próbek INA')+(cov!==null?' · pomiar '+num65(cov,1)+'%':''):'Brak historii';
+ const probeText=(focus65?age65(focus65):'Bieżąca godzina')+'  ·  ';
+ if(el('probe').textContent!==probeText+summary)el('probe').replaceChildren(node('strong',probeText),summary);
+ canvas.onpointermove=canvas.onpointerdown=e=>{
+  const f=Math.max(0,Math.min(range65-1,Math.round((x(range65-1)-e.clientX+canvas.getBoundingClientRect().left)*(range65-1)/(w-62))));
+  if(f!==focus65){focus65=f;draw()}
+ };
+ canvas.onkeydown=e=>{
+  const n=({Home:range65-1,End:0,ArrowLeft:(focus65||0)+1,ArrowRight:(focus65||0)-1})[e.key];
+  if(n!==undefined){e.preventDefault();focus65=Math.max(0,Math.min(n,range65-1));draw()}
+ };
 }
-el('plot').onchange=draw;window.addEventListener('resize',draw);
+function saveView(){
+ try{localStorage.setItem('sq65',JSON.stringify([el('plot').selectedIndex,range65,el('pair').selectedIndex]))}catch{}
+}
+try{
+ const [i,r,p]=JSON.parse(localStorage.getItem('sq65'));
+ if(series[i]&&spans.includes(r)&&[0,1,2].includes(p)){el('plot').selectedIndex=i;range65=r;el('pair').selectedIndex=p}
+}catch{}
+el('plot').onchange=()=>{offLines.clear();saveView();draw()};
+[...el('span').children].forEach((b,i)=>b.onclick=()=>{range65=spans[i];focus65=null;saveView();draw()});
+window.addEventListener('resize',draw);
+function compare65(){
+ const n=+el('pair').value;
+ function period(start){
+  const rr=hours.filter(r=>+r[1]>start&&+r[1]<=start+n&&populated(r));
+  if(rr.length!==n)return [];
+  const sum=k=>rr.reduce((s,r)=>s+Number(r[k]),0),rx=sum(2),cov=coverage65(rr);
+  const avg=k=>rx?rr.reduce((s,r)=>s+r[k]*r[2],0)/rx:null;
+  return [rx,sum(3),sum(4),avg(5),avg(6),cov>=95?sum(12):null,cov>=95?sum(13):null,cov>=95?sum(11):null,cov];
+ }
+ const a=period(0),b=period(n);
+ const root=el('diff');root.replaceChildren();
+ function row65(values){
+  const tr=node('div','');tr.append(...values.map(t=>node('span',t)));root.append(tr);return tr;
+ }
+ row65(['Miara','Ostatnie','Wcześniej','Zmiana']);
+ ['RX','TX','Przekazane','RSSI · dBm','SNR · dB','PV · Wh','Stacja · Wh','Δ aku · Wh','Pomiar · %'].forEach((title,i)=>{
+  const digits=i<3?0:i<5||i===8?1:2;
+  const diff=Number.isFinite(a[i])&&Number.isFinite(b[i])?+(a[i]-b[i]).toFixed(digits):null;
+  const line=row65([title,num65(a[i],digits),num65(b[i],digits),(diff>0?'+':'')+num65(diff,digits)+(i===8&&diff!==null?' pp':'')]);
+  if(diff)line.lastChild.style.color=diff>0?'var(--teal)':'var(--sun)';
+ });
+ el('comNote').textContent='Dwa kolejne okresy po '+n+' h bez bieżącej godziny. '+(!a.length||!b.length?'Za mało historii do pełnego porównania. ':'')+'Średnie sygnału są ważone liczbą RX. Energia wymaga pomiaru przez co najmniej 95% okresu.'+(!+data[53]?' Sprawdź boczniki.':'');
+}
+el('pair').onchange=()=>{compare65();saveView()};
+function traffic65(p){
+ const direct=+p.direct_rx,flood=+p.flood_rx,all=direct+flood,total=+p.recv + +p.recv_errors;
+ const ring=node('div','');ring.id='circle';ring.style.setProperty('--part',(all?100*direct/all:0)+'%');
+ if(!all)ring.style.background='var(--line)';
+ ring.append(node('strong',all?num65(100*direct/all,1)+'%':'—'),node('small','Direct'));
+ const sub=node('div','');
+ for(const [k,v,c] of [['Direct',direct,2],['Flood',flood,0]]){
+  const l=node('p','● '+k);l.style.color=ink65[c];l.append(node('span',Number.isFinite(v)?v:'—'));sub.append(l);
+ }
+ sub.append(node('small','Rozpoznane ramki RX'));
+ el('rxParts').replaceChildren(ring,sub);
+ el('errorShare').textContent='Błędy RX · '+(total?num65(100*p.recv_errors/total,2)+'%':'—');
+ const peak=hours.filter(r=>populated(r)&&+r[1]>0&&+r[2]>0).sort((a,b)=>b[2]-a[2])[0];
+ list('rateStats',[['Średnio RX / h',+data[0]>=60?num65(3600*p.recv/data[0]):'—'],['Czas nadawania',num65(+data[5]/1000,2)+' s'],['Szac. czas odbioru',num65(+data[6]/1000,2)+' s'],['ACK / próby',data[3]+' / '+data[2]],['Szczyt RX · do 24 h',peak?peak[2]+' · '+age65(+peak[1]):'—']]);
+}
+function visiblePeers(){
+ const q=el('peerQ').value.trim().toLocaleLowerCase('pl'),k=+el('peerOrder').value;
+ return peers65.filter(r=>(r[1]+' '+r[2]).toLocaleLowerCase('pl').includes(q)).sort((a,b)=>k===2?a[k].localeCompare(b[k],'pl'):k===3?a[k]-b[k]:b[k]-a[k]);
+}
+function paintPeers(){
+ const table=node('table',''),head=table.insertRow(),rows=visiblePeers();
+ for(const h of ['Nazwa','ID','Ostatnio','Ogłoszenia','RSSI','SNR'])head.append(node('th',h));
+ for(const [,key,name,age,count,dbm,snr] of rows){
+  const row=table.insertRow();
+  const elapsed=age<60?age+' s':age<3600?Math.floor(age/60)+' min':Math.floor(age/3600)+' h';
+  for(const value of [name||'—',key,elapsed,count,dbm+' dBm',snr+' dB'])row.insertCell().textContent=value;
+ }
+ el('peers').replaceChildren(rows.length?table:peers65.length?'Brak pasujących węzłów.':'Czekam na ogłoszenia bezpośrednie.');
+ el('peerNum').textContent=rows.length+' / '+peers65.length;
+ el('peerExport').disabled=!rows.length;map66();
+}
+el('peerQ').oninput=el('peerOrder').onchange=paintPeers;
+el('peerExport').onclick=()=>{
+ const quote=v=>'"'+(/^[\s]*[=+@-]/.test(v)?"'":'')+v.replace(/"/g,'""')+'"';
+ export6('sasiedzi','id,name,age_s,announcements,rssi_dbm,snr_db',visiblePeers().map(([,id,name,...stats])=>[quote(id),quote(name),...stats.slice(0,4).map(Number)]));
+};
+let selectedDay=0;
+function solarDays(){
+ if(!days6.some(r=>r[0]===selectedDay))selectedDay=Math.min(...days6.map(r=>r[0]),7);
+ const high=Math.max(.001,...days6.flatMap(r=>[r[2],r[3]]));
+ el('sunChart').replaceChildren(...Array.from({length:7},(_,i)=>{
+  const age=6-i,r=days6.find(a=>a[0]===age),label=age?'−'+age:'Teraz';
+  const b=node('button',''),bars=node('span','');
+  b.disabled=!r;b.setAttribute('aria-pressed',String(age===selectedDay));
+  b.setAttribute('aria-label',(age?'Doba −'+age:'Bieżąca doba')+(r?' · PV '+num65(r[2],2)+' Wh · pobór '+num65(r[3],2)+' Wh':' · brak danych'));
+  if(r)for(const v of r.slice(2,4)){
+   const bar=node('i','');bar.style.height=Math.max(0,100*v/high)+'%';bars.append(bar);
+  }
+  b.append(bars,node('small',label));b.onclick=()=>{selectedDay=age;solarDays();el('sunChart').children[i].focus({preventScroll:true})};
+  return b;
+ }));
+ const r=days6.find(a=>a[0]===selectedDay);
+ el('dayDetail').textContent=r?('PV '+num65(r[2],2)+' Wh · Stacja '+num65(r[3],2)+' Wh · Do aku '+num65(r[4],2)+' Wh · Z aku '+num65(r[5],2)+' Wh · Bilans aku '+(r[4]>=r[5]?'+':'')+num65(r[4]-r[5],2)+' Wh · Pomiar '+num65(r[1]/3600000,2)+' h'):'Brak pomiarów dobowych';
+ el('week').querySelectorAll('tr').forEach((tr,i)=>tr.classList.toggle('active',i>0&&days6[days6.length-i][0]===selectedDay));
+}
+function panelHours(){
+ const watts=el('rated').valueAsNumber;
+ const wh=days6.filter(r=>pick('when')===2||r[0]===pick('when')).reduce((t,r)=>t+r[2],0);
+ const valid=watts>0&&watts<=100000&&el('rated').checkValidity();
+ el('equivalent').textContent=!valid?'Podaj moc panelu w Wp':days6.some(r=>pick('when')===2||r[0]===pick('when'))?'Równoważny czas pełnej mocy · '+num65(wh/watts,2)+' h':'Brak danych';
+}
+try{el('rated').value=localStorage.getItem('sq65wp')||''}catch{}
+el('rated').oninput=()=>{panelHours();try{localStorage.setItem('sq65wp',el('rated').value)}catch{}};
+let lastValid=0,staleAt=0,lastFull=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+function motion(stop){
+ el('flow').classList.toggle('paused',stop);
+ el('motion').setAttribute('aria-pressed',String(stop));
+ el('motion').textContent=stop?'Wznów ruch':'Wstrzymaj ruch';
+}
+motion(reduce.matches);
+el('motion').onclick=()=>motion(!el('flow').classList.contains('paused'));
+reduce.addEventListener?.('change',()=>motion(reduce.matches));
+function estimate66(){
+ const manual=el('source66').selectedIndex===1;
+ el('custom66').hidden=!manual;
+ const wh=el('wh66').valueAsNumber;
+ const night=hours.filter(r=>+r[1]>0&&+r[8]>0&&+r[20]>=3420000&&Math.abs(+r[12])<=.01&&+r[18]<=.01&&+r[19]>0);
+ const total=k=>night.reduce((sum,r)=>sum+Number(r[k]),0);
+ const w=manual?el('watts66').valueAsNumber:total(19)*3600000/total(20);
+ const valid=manual?el('watts66').checkValidity():+data[53]===1;
+ const ok=valid&&Number.isFinite(w)&&w>0;
+ const t=ok&&el('wh66').checkValidity()&&Number.isFinite(wh)?wh/w:null;
+ el('hours66').textContent=t===null?'—':t>9999?'> 9999 h':t>0&&t<.1?'< 0,1 h':num65(t,1)+' h';
+ el('meter66').style.setProperty('--hours',Math.min(100,t/24*100)+'%');
+ el('method66').textContent=!ok?(manual?'Podaj pobór większy od zera.':!valid?'Potwierdź boczniki lub wpisz własny pomiar.':'Za mało pomiarów bez PV. Możesz podać własny pobór.'):(manual?'Własny pomiar':night.length+' h bez PV w historii')+' · '+num65(w,3)+' W'+(t===null?' · uzupełnij Wh':'');
+}
+for(const id of ['wh66','watts66','source66'])el(id).oninput=estimate66;
+let chosen66='';
+function map66(){
+ const rows=visiblePeers(),geo=rows.filter(r=>r.length===9&&Math.abs(+r[7])<=9e7&&Math.abs(+r[8])<=18e7&&(+r[7]||+r[8]));
+ const body=el('geoBody'),field=el('field66'),dots=el('dots66'),sel=el('node66');
+ body.hidden=!geo.length;
+ el('count66').textContent=geo.length+' z '+rows.length;
+ el('mapHint').textContent=geo.length?'Północ u góry. Numery odpowiadają liście wyboru. Położenie dotyczy ostatniego ogłoszenia.':'Brak współrzędnych w widocznych ogłoszeniach.';
+ if(!geo.length){dots.replaceChildren();sel.replaceChildren();el('spot66').replaceChildren();return}
+ const idx=Math.max(0,geo.findIndex(r=>r[1]===chosen66)),row=geo[idx];
+ const opt=geo.map((r,j)=>new Option((j+1)+' · '+(r[2]||r[1]),r[1]));
+ if(opt.length!==sel.options.length||opt.some((o,j)=>o.text!==sel.options[j].text||o.value!==sel.options[j].value))sel.replaceChildren(...opt);
+ sel.selectedIndex=idx;
+ const pts=geo.map(r=>[r[7]/1e6,r[8]/1e6]),[lat,lon]=pts[idx];
+ const a=el('lat66').valueAsNumber,b=el('lon66').valueAsNumber,own=Math.abs(a)<=90&&Math.abs(b)<=180;
+ const rad=Math.PI/180,wrap=v=>(v+540)%360-180;
+ const info=[['Pozycja',lat.toFixed(5)+'°, '+lon.toFixed(5)+'°'],['RSSI / SNR',row[5]+' dBm · '+row[6]+' dB']];
+ if(own){
+  pts.push([a,b]);
+  const l=wrap(lon-b)*rad,x=Math.sin(l)*Math.cos(lat*rad),y=Math.cos(a*rad)*Math.sin(lat*rad)-Math.sin(a*rad)*Math.cos(lat*rad)*Math.cos(l);
+  const km=6371*Math.atan2(Math.hypot(x,y),Math.sin(a*rad)*Math.sin(lat*rad)+Math.cos(a*rad)*Math.cos(lat*rad)*Math.cos(l));
+  info.push(['Odległość',num65(km,2)+' km'],['Azymut',km<.001?'—':Math.round(Math.atan2(x,y)/rad+360)%360+'°']);
+  el('mapHint').textContent+=' Niebieski romb oznacza Twoją stację.';
+ }
+ list('spot66',info);
+ if(!field.clientWidth)return;
+ const mid=arr=>(Math.min(...arr)+Math.max(...arr))/2;
+ const ys=pts.map(p=>p[0]*111.195),xs=pts.map(p=>wrap(p[1]-pts[0][1])*111.195*Math.cos(mid(ys)/111.195*rad));
+ const w=field.clientWidth,h=field.clientHeight;
+ const scale=Math.min((w-74)/Math.max(.5,Math.max(...xs)-Math.min(...xs)),(h-85)/Math.max(.5,Math.max(...ys)-Math.min(...ys)));
+ const bar=el('scale66'),km=Number((80/scale).toPrecision(1));
+ bar.style.width=km*scale+'px';bar.textContent=km<1?Math.round(km*1000)+' m':km+' km';
+ dots.replaceChildren(...pts.map((p,j)=>{
+  const mark=node(j<geo.length?'button':'span',j<geo.length?j+1:'');
+  mark.style.left=w/2+(xs[j]-mid(xs))*scale+'px';mark.style.top=h/2-(ys[j]-mid(ys))*scale+'px';
+  if(j===geo.length)mark.className='origin66';
+  else{
+   mark.setAttribute('aria-pressed',String(idx===j));mark.title=opt[j].text;
+   mark.setAttribute('aria-label',mark.title);
+   mark.onclick=()=>{chosen66=geo[j][1];map66()};
+  }
+  return mark;
+ }));
+}
+el('node66').onchange=()=>{chosen66=el('node66').value;map66()};
+el('lat66').oninput=el('lon66').oninput=map66;
+window.addEventListener('resize',()=>{if(!pages[1].hidden)map66()});
+let archive66,focus66;
+const iso66=t=>new Date(t).toISOString().slice(0,10);
+function load66(a){
+ const valid=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&iso66(Date.parse(s))===s;
+ const seen=new Set();
+ if(a.version!==1||!valid(a.end)||!Array.isArray(a.days)||a.days.length>365)throw Error();
+ for(const r of a.days){
+  if(!Array.isArray(r)||r.length!==6||!valid(r[0])||r[0]>a.end||Date.parse(a.end)-Date.parse(r[0])>=365*86400000||seen.has(r[0])||
+    !r.slice(1).every(v=>Number.isFinite(v)&&Math.abs(v)<=90000000)||r[1]<=0||r[4]<0||r[5]<0)throw Error();
+  seen.add(r[0]);
+ }
+ archive66=a;focus66=null;draw66();
+}
+el('history66').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>100000)throw Error();
+  load66(JSON.parse(await file.text()));el('result66').textContent='Wczytano · '+file.name;
+ }catch{archive66=null;el('chart66').hidden=true;el('result66').textContent='Nieprawidłowe archiwum. Wybierz historia.json do 100 kB.'}
+ e.target.value='';
+};
+function draw66(){
+ const a=archive66;if(!a)return;
+ const n=+el('range66').value,from=Date.parse(a.end)-(n-1)*86400000,firstDay=iso66(from);
+ el('chart66').hidden=false;
+ const buckets=new Map(),key=s=>s.slice(0,n===30?10:7),tot=[0,0,0,0,0,0];
+ for(let i=0;i<n;i++)buckets.set(key(iso66(from+i*86400000)),[0,0,0,0,0,0]);
+ for(const r of a.days)if(r[0]>=firstDay){
+  const b=buckets.get(key(r[0]));
+  for(let i=0;i<6;i++){const v=i?r[i]:1;b[i]+=v;tot[i]+=v}
+ }
+ metrics('totals66',[['Panel',num65(tot[2]),'Wh'],['Moduł',num65(tot[3]),'Wh'],['Bilans ogniw',num65(tot[4]-tot[5]),'Wh'],['Dni z danymi',tot[0]+' / '+n]]);
+ el('dates66').textContent=firstDay+' – '+a.end;
+ if(!tot[0]){
+  metrics('totals66',[['Panel','—'],['Moduł','—'],['Bilans ogniw','—'],['Dni z danymi','0 / '+n]]);
+ }
+ const hours=v=>num65(v/3600000,2)+' h';
+ el('balance66').textContent='Pomiar przez '+hours(tot[1])+' · do ogniw '+num65(tot[4])+' Wh · z ogniw '+num65(tot[5])+' Wh';
+ if(!tot[0])el('balance66').textContent='Brak pomiarów w tym okresie.';
+ const c=el('bars66'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+ const ctx=c.getContext('2d'),scale=Math.min(2,devicePixelRatio);
+ c.width=w*scale;c.height=h*scale;ctx.scale(scale,scale);
+ const list=[...buckets],count=list.length,step=(w-2)/count,values=list.flatMap(([,b])=>b.slice(2,4));
+ const top=Math.max(.01,...values),bottom=Math.min(0,...values),y=v=>19+(h-47)*(top-v)/(top-bottom);
+ if(focus66==null)focus66=Math.max(0,list.map(([,b])=>b[0]>0).lastIndexOf(true));
+ ctx.fillStyle='#213845';ctx.fillRect(focus66*step,13,step,h-35);
+ ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillStyle='#a7c3d4';ctx.fillText(num65(top)+' Wh',1,11);
+ ctx.fillRect(0,y(0),w,1);
+ list.forEach(([label,b],j)=>{
+  const x=(j+.5)*step;
+  if(b[0])for(const i of [2,3]){
+   ctx.fillStyle=i===2?'#ffca76':'#5ee4c5';
+   ctx.fillRect(x+(i===2?-.4:.03)*step,y(0),.37*step,y(b[i])-y(0));
+  }else{ctx.fillStyle='#8fa3b4';ctx.fillRect(x-1,y(0)-6,2,2)}
+  if(j%Math.ceil(36/step)===0){ctx.textAlign='center';ctx.fillStyle='#a7c3d4';ctx.fillText(label.slice(-2),Math.max(9,Math.min(w-9,x)),h-4)}
+ });
+ const [date,b]=list[focus66];
+ el('read66').textContent=date+' · '+(b[0]?'PV '+num65(b[2],2)+' Wh · moduł '+num65(b[3],2)+' Wh · pomiar '+hours(b[1]):'brak pomiarów');
+ function move(i){i=Math.max(0,Math.min(count-1,i));if(focus66!==i){focus66=i;draw66()}}
+ c.onpointermove=c.onpointerdown=e=>move(Math.floor((e.clientX-c.getBoundingClientRect().left)/step));
+ c.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();move(focus66+(e.key==='ArrowRight'?1:-1))}};
+}
+el('range66').onchange=()=>{focus66=null;draw66()};
+window.addEventListener('resize',draw66);
+const alerts66=[];
+let prior66='',sound66;
+el('beep66').onclick=async()=>{
+ try{
+  if(sound66){await sound66.close();sound66=null}
+  else{sound66=new AudioContext();await sound66.resume();ring66()}
+  el('beep66').textContent=sound66?'Wyłącz dźwięk':'Włącz dźwięk';
+ }catch{sound66=null;el('beep66').textContent='Dźwięk niedostępny'}
+};
+function ring66(){
+ if(!sound66||sound66.state!=='running')return;
+ const tone=sound66.createOscillator(),gain=sound66.createGain(),t=sound66.currentTime;
+ tone.connect(gain);gain.connect(sound66.destination);tone.frequency.value=740;
+ gain.gain.value=.08;gain.gain.exponentialRampToValueAtTime(.001,t+.45);tone.start();tone.stop(t+.5);
+}
+function alertsLive66(d,offline){
+ if(transfer){el('alert66').hidden=true;return}
+ const items=[];
+ if(offline)items.push('Utracono połączenie ze stacją');
+ else{
+  if(!el('rescue').hidden)items.push('Awaria radia');
+  if(!sampleOK(d))items.push('Brak aktualnego pomiaru INA3221');
+  else{
+   if(+d[21])items.push('Niskie napięcie akumulatora');
+   const last=hours.find(r=>+r[1]===1);
+   if(last&&+d[53]&&+d[11]&&+d[0]>=3600+d[65]/1000&&+last[20]>=3420000&&+last[12]<=.01){
+    const t=new Date(+d[11]*1000-d[65]-3600000);
+    const stamp=t.toLocaleTimeString('pl-PL',{timeZone:'Europe/Warsaw',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(stamp>='10:00:00'&&stamp<='14:00:00')items.push('Znikoma produkcja PV w ostatniej pełnej godzinie');
+   }
+  }
+ }
+ const current=items.join(' · ');
+ el('alert66').hidden=!current;el('alert66').textContent=current;
+ if(current===prior66)return;
+ if(items.some(i=>!prior66.includes(i)))ring66();
+ prior66=current;
+ alerts66.unshift(new Date().toLocaleTimeString('pl-PL')+'　'+(current||'Brak aktywnych ostrzeżeń'));
+ alerts66.length=Math.min(10,alerts66.length);
+ el('log66').replaceChildren(...alerts66.map(v=>node('p',v)));
+}
+
+function sampleOK(d){
+ return d.length>=57 && +d[13]===1 && +d[56]>=0 && +d[56]<=2500 &&
+ [36,37,38,41,42,43,46,47,48].every(k=>d[k]!=='' && Number.isFinite(+d[k]));
+}
+function flow(d,valid){
+ const dirs=[];
+ el('flow').classList.toggle('empty',!valid);
+ for(let j=0;j<3;j++){
+  const k=36+j*5,mA=+d[k+1],w=+d[k+2];
+  const dir=valid&&Math.abs(mA)>2&&w!==0?Math.sign(mA):0;
+  dirs.push(dir);
+  const line=el('wire'+j);
+  line.dataset.dir=String(dir);
+  line.style.setProperty('--duration',(valid?Math.max(.45,1.9/(1+Math.sqrt(Math.abs(w)))):1)+'s');
+  const label=[['Prąd wsteczny','Brak produkcji','Produkcja'],['Rozładowanie','Spoczynek','Ładowanie'],['Prąd wsteczny','Brak poboru','Pobór']][j][dir+1];
+  el('state'+j).textContent=valid?label:'Brak próbki';
+  el('vi'+j).replaceChildren();
+  if (valid) el('vi'+j).append(node('span',(+d[k]).toFixed(3)+' V'),node('em',' · '),node('span',(mA>0&&j===1?'+':'')+mA.toFixed(1)+' mA'));
+ }
+ el('sun').style.opacity=dirs[0]>0?1:.2;
+ const [pv,bat,out]=dirs;
+ let msg='Przepływ poniżej progu wskazania';
+ if(!valid)msg='Pomiar wstrzymany';
+ else if(pv<0||out<0)msg='Prąd wsteczny · sprawdź polaryzację kanałów';
+ else if(bat>0)msg=pv>0?'Panel ładuje akumulator':'Ładowanie bez zmierzonej produkcji PV';
+ else if(bat<0)msg=out>0?(pv>0?'Panel i akumulator zasilają stację':'Akumulator zasila stację'):'Akumulator oddaje energię';
+ else if(pv>0)msg=out>0?'Panel zasila stację':'Panel produkuje energię';
+ else if(out>0)msg='Stacja pobiera energię';
+ el('direction').textContent=msg;
+ el('direction').style.color=bat<0||pv<0||out<0?'var(--sun)':'var(--teal)';
+ el('age').textContent=valid?'Próbka sprzed '+(+d[56]/1000).toFixed(1)+' s':'—';
+}
+let report66='';
+el('report66').onclick=()=>{
+ if(!report66)return;
+ const a=node('a','');
+ a.href=URL.createObjectURL(new Blob([report66],{type:'text/plain;charset=utf-8'}));
+ a.download='SolarMesh-test-'+Date.now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+function snapshot66(d){
+ const values=(...indices)=>indices.map(i=>d[i]??'—').join(' / ');
+ const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc6H6 · ESP32-C3',new Date().toISOString(),
+  'Czas pracy [s] '+values(0),'Reset [kod] '+values(60),'Start RF  '+values(55),
+  'Radio  '+(el('rescue').hidden?'aktywne':el('reason').textContent),
+  'RX / TX / FWD  '+values(30,31,1),'RSSI / SNR / szum  '+(+d[27]<0?'—':values(8,9,10)),
+  'Wolne / minimum / blok / stos [B]  '+values(12,57,58,59),
+  'Utraty Wi-Fi / ponowienia WWW / błędy BLE / pominięte BLE  '+values(61,62,63,64),
+  'INA3221 stan / luki  '+values(32,33),'Boczniki [mΩ] / potwierdzone  '+values(25,51,52,53)];
+ if(sampleOK(d))['PV','Akumulator','Moduł'].forEach((label,i)=>{
+  const k=36+i*5;rows.push(label+' [V / mA / W / Wh]  '+values(k,k+1,k+2,k+3));
+ });
+ else rows.push('Brak aktualnego pomiaru');
+ rows.push('Zdarzenia',el('events').textContent);
+ report66=rows.join('\n')+'\n';el('report66').disabled=false;
+}
+function live(d,offline=false){
+ if(d.length<57)throw Error('Niepełny odczyt stacji');
+ const meter=sampleOK(d);
+ lastValid=Date.now();staleAt=meter?lastValid-Number(d[56]):0;
+ document.body.classList.remove('offline');
+ flow(d,meter);quick65(d,meter);alertsLive66(d,offline);if(!offline)snapshot66(d);
+ const age=+d[27];
+ el('powerTop').textContent=(age>=0?'RX '+(age<60?age+' s':age<3600?Math.floor(age/60)+' min':Math.floor(age/3600)+' h')+' temu · '+d[8]+' dBm':'Czekam na RX')+'  ·  Sąsiedzi →';
+ const fault=['Brak próbki','Brak INA3221 · sprawdź I²C','Rozruch pomiaru','Poza zakresem · PV','Poza zakresem · aku','Poza zakresem · 5 V','Brak napięcia aku','Brak świeżych danych'];
+ el('rfInit').textContent='Start RF · '+d[55];
+ el('calState').textContent=(+d[53]?'Boczniki zatwierdzone':'Boczniki niepotwierdzone · wartości prądu i energii są orientacyjne')+' · '+[d[25],d[51],d[52]].join(' / ')+' mΩ';
+ el('saveState').textContent=['Brak zapisu · sprawdź miejsce','Oczekiwanie na pierwszy zapis','Kopia historii odczytana poprawnie'][1+Number(d[54])]||'';
+
+ el('alarm').textContent=!meter?(fault[+d[32]]||'Brak danych'):+d[21]?'Niskie napięcie':'Pomiar aktywny';
+ const num=(i,n,u)=>meter?Number(d[i]).toFixed(n)+' '+u:'—';
+ ['pv','bat','out'].forEach((id,j)=>{
+  const k=36+5*j;
+  el(id+'W').textContent=num(k+2,3,'W');
+  list(id,[['Energia',num(k+3,3,'Wh')],['Maks. |I|',num(k+4,1,'mA')]]);
+ });
+
+ list('extremes',[['Do akumulatora',num(34,3,'Wh')],['Z akumulatora',num(35,3,'Wh')],['Bilans ładunku',num(19,1,'mAh')],['Minimum napięcia',num(17,3,'V')],['Pominięte odczyty',d[33]]]);
+
+ el('alarm').style.color=!meter||+d[21]?'var(--sun)':'var(--teal)';
+ el('calState').style.color=+d[53]?'var(--dim)':'var(--sun)';
+}
+function stale(){
+ if(document.body.classList.contains('offline'))return;
+ live(data.length>=57?data.map((v,i)=>i===13?'0':i===32?'7':v):Array(61).fill('0'),true);
+ el('powerTop').textContent='Brak połączenia';
+ document.body.classList.add('offline');
+ el('status').textContent='Brak aktualnych danych';el('status').style.color='var(--sun)';
+ el('updated').textContent='Ostatnie dane nieaktualne';
+}
 function render(raw,diag){
  const [state,pkt,rf,profile,neighbors,...log]=raw.split('\n');
  const rows=diag.trim().split('\n').map(s=>s.split('|'));
- data=rows.shift();hours=rows.filter(r=>r[0]==='H');
+ data=rows.shift();hours=rows.filter(r=>r[0]==='H');estimate66();
  const d=data,fail=pkt==='FAULT',meter=+d[13],received=+d[27]>=0;
  const attr=name=>(state.split(name+'=')[1]||'').split(' ')[0];
  el('status').textContent=fail?'Awaria LoRa':'Połączono · '+attr('WiFi');
  el('status').style.color=fail?'var(--sun)':'var(--teal)';
  el('rescue').hidden=!fail;el('reason').textContent=state.split('FAULT ')[1]||'';
- el('network').hidden=attr('WiFi')!=='192.168.4.1';
+ el('network').hidden=attr('mode')!=='AP';
  el('updated').textContent='Odczyt '+new Date().toLocaleTimeString('pl-PL');
- list('session',[['Wi-Fi',attr('WiFi')],['BLE',attr('BLE')==='1'?'aktywne':'wyłączone'],['Pozostało',fail?'ratunkowa':seconds(parseInt(attr('left'))||0)],['OTA',+d[22]?'weryfikacja':'gotowe']]);
+ list('session',[['Wi-Fi · '+attr('mode'),attr('WiFi')],['Czas NTP',+d[11]?new Date(+d[11]*1000).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'}):'brak synchronizacji'],['BLE',attr('BLE')==='1'?'aktywne':'wyłączone'],['Pozostało',+d[22]?'Weryfikacja':+attr('policy')%5===4&&!fail?'Bez limitu':seconds(parseInt(attr('left'))||0)],['OTA',+d[22]?'weryfikacja':'gotowe'],['Utraty Wi-Fi',d[61]??'—'],['Ponowienia serwera',d[62]??'—'],['Błędy startu BLE',d[63]??'—'],['Pominięte polecenia BLE',d[64]??'—']]);
  el('events').textContent=rows.filter(r=>r[0]==='E').map(r=>{
   const [stamp,info]=r[1].split(' / ');
   const reset=['nieznany','zasilanie','zewnętrzny','programowy','panic','watchdog IRQ','watchdog zadania','watchdog','deep sleep','brownout','SDIO'];
-  return (+stamp>1700000000?new Date(stamp*1000).toLocaleString('pl-PL'):'bez czasu')+'  '+info.replace(/boot (\d+)/,(_,i)=>'start · '+(reset[i]||i));
+  return (+stamp>1700000000?new Date(stamp*1000).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'}):'bez czasu')+'  '+info.replace(/boot (\d+)/,(_,i)=>'start · '+(reset[i]||i));
  }).join('\n');
- el('powerTop').textContent=meter?'PV '+d[38]+' W　·　Akumulator '+d[41]+' V　·　Stacja '+d[48]+' W':'Brak danych z miernika';
- const fault=['Brak próbki','Brak INA3221 · sprawdź I²C','Rozruch pomiaru','Poza zakresem · PV','Poza zakresem · aku','Poza zakresem · 5 V','Brak napięcia aku'];
- el('alarm').textContent=!meter?(fault[+d[32]]||'Brak danych'):+d[21]?'Niskie napięcie':'Pomiar aktywny · 1 s';
- const num=(i,n,u)=>meter?Number(d[i]).toFixed(n)+' '+u:'—';
- ['pv','bat','out'].forEach((id,j)=>{
-  const k=36+5*j;
-  el(id+'W').textContent=num(k+2,3,'W');
-  list(id,[['Napięcie',num(k,3,'V')],['Prąd',num(k+1,1,'mA')],['Energia',num(k+3,3,'Wh')],['Maks. |I|',num(k+4,1,'mA')]]);
- });
- el('direction').textContent=!meter?'Pomiar wstrzymany':+d[42]>2?'↓ Ładowanie akumulatora':+d[42]<-2?'↑ Rozładowanie akumulatora':'Akumulator · prąd bliski zeru';
- list('extremes',[['Do akumulatora',num(34,3,'Wh')],['Z akumulatora',num(35,3,'Wh')],['Bilans ładunku',num(19,1,'mAh')],['Minimum napięcia',num(17,3,'V')],['Pominięte odczyty',d[33]]]);
+ live(d);packetEstimate();
  if(first){
-  for(const [id,index] of Object.entries({drive:7,limit:26,broker:23,interval:28}))el(id).value=d[index];
+  const cfg=+(attr('policy')||3);
+  el('win4').selectedIndex=cfg%5;el('auto4').checked=cfg>=5;
+  for(const [id,index] of Object.entries({drive:7,limit:26,broker:23,interval:28,sh0:25,sh1:51,sh2:52}))el(id).value=d[index];
   if(el('interval').selectedIndex<0)el('interval').add(new Option(d[28]+' min',d[28],true,true));
   el('drive').oninput();first=false;
  }
  tabs[0].disabled=tabs[1].disabled=fail;
  if(fail){if(!pages[0].hidden||!pages[1].hidden)show(4);return}
- const p=JSON.parse(pkt),r=JSON.parse(rf);
+ const p=JSON.parse(pkt);
  const [freq,bw,sf,cr]=profile.replace('>','').trim().split(',');
- el('freq').textContent=Number(freq).toFixed(3)+' MHz';
- el('profile').textContent=Number(bw)+' kHz  ·  SF'+sf+'  ·  CR 4/'+cr;
+ el('freq').textContent=Number(freq).toFixed(3).replace('.',',')+' MHz';
+ el('profile').textContent=String(Number(bw)).replace('.',',')+' kHz  ·  SF'+sf+'  ·  CR 4/'+cr;
  metrics('metrics',[['Odebrane',p.recv],['Nadane',p.sent],['Przekazane',d[1]],['Błędy RX',p.recv_errors]]);
- list('signal',[['RSSI',received?d[8]+' dBm':'—'],['SNR',received?d[9]+' dB':'—'],['Szum',+d[10]?d[10]+' dBm':'—'],['Ostatnia ramka',received?seconds(+d[27])+' temu':'—']]);
- list('system',[['Od startu',seconds(+d[0])],['Czas nadawania',(+d[5]/1000).toFixed(2)+' s'],['Wi-Fi',+d[29]?d[29]+' dBm':'AP'],['Wolna sterta',Math.floor(d[12]/1024)+' KiB']]);
+ list('signal',[['RSSI',received?d[8]+' dBm':'—'],['SNR',received?num65(+d[9],2)+' dB':'—'],['Szum',+d[10]?d[10]+' dBm':'—'],['Ostatnia ramka',received?seconds(+d[27])+' temu':'—']]);
+ list('system',[['Od startu',seconds(+d[0])],['Udział TX od startu',+d[0]?num65(d[5]/d[0]/10,3)+'%':'—'],['Wi-Fi',+d[29]?d[29]+' dBm':'AP'],['Wolna pamięć',Math.floor(d[12]/1024)+' KiB'],['Minimum od startu',Math.floor(d[57]/1024)+' KiB'],['Największy wolny blok',Math.floor(d[58]/1024)+' KiB'],['Min. zapas stosu',d[59]+' B']]);
  list('txinfo',[['Nastawa SX1262',d[7]+' dBm'],['Wyjście RF · zapis pomiaru',+d[24]?d[24]+' mW':'brak kalibracji'],['Udział TX od startu',(+d[5]/Math.max(1,d[0])/10).toFixed(3)+' %']]);
  list('link',[['Bezpośrednie RX / TX',p.direct_rx+' / '+p.direct_tx],['Flood RX / TX',p.flood_rx+' / '+p.flood_tx],['ACK / próby',d[3]+' / '+d[2]],['Czas od zlecenia do ACK',+d[3]?d[4]+' ms':'—']]);
  el('log').textContent=log.join('\n')||'Brak ramek';
- const table=node('table',''),head=table.insertRow();
- for(const h of ['Nazwa','ID','Wiek','Ogłoszenia','RSSI','SNR'])head.append(node('th',h));
- for(const [,key,name,age,count,dbm,snr] of rows.filter(r=>r[0]==='P').sort((a,b)=>a[3]-b[3])){
-  const row=table.insertRow();
-  for(const value of [name||'—',key,age+' s',count,dbm+' dBm',snr+' dB'])row.insertCell().textContent=value;
- }
- el('peers').replaceChildren(table.rows.length>1?table:'Czekam na ogłoszenia bezpośrednie.');
+ peers65=rows.filter(r=>r[0]==='P');
+ paintPeers();compare65();traffic65(p);
  draw();
 }
-async function request(path,body){
- const res=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'X-SQ6RT':'1','Content-Type':'text/plain'},body});
- const data=await res.text();
- if(!res.ok)throw Error(data||res.status);
- return data;
+let loginNeeded=false;
+el('login6').oncancel=e=>e.preventDefault();
+let history1000=[];
+el('q1000').oninput=()=>{
+ const table=node('table',''),head=table.insertRow(),q=el('q1000').value.toLowerCase();
+ for(const h of ['Nazwa','ID','Przeskoki','Czas ogłoszenia'])head.append(node('th',h));
+ for(const [id,name,t,h] of history1000)if((name+id).toLowerCase().includes(q)){
+  const row=table.insertRow();
+  for(const v of [name,id.slice(0,12),h==='0'?'bezpośrednio':h,+t>1600000000?new Date(t*1000).toLocaleString('pl'):'—'])row.insertCell().textContent=v;
+  row.cells[1].title=id;
+ }
+ el('list1000').replaceChildren(table);
+};
+el('load1000').onclick=async function(){
+ this.disabled=true;
+ const m=el('info1000'),all=new Map();
+ try{
+  for(let i=0;i<1000;i+=20){
+   if(busy)return;
+   const [meta,...rows]=(await request('/stations?from='+i)).trim().split('\n');
+   const [count,errors,drops]=meta.split('|');
+   for(const line of rows){const a=line.split('|');all.set(a[0],a)}
+   m.textContent=all.size+' / '+count+' · błędy pamięci '+errors+' · pominięte '+drops;
+   if(all.size>=+count)break;
+  }
+  history1000=[...all.values()].sort((a,b)=>b[2]-a[2]);el('q1000').oninput();
+ }catch(e){m.textContent='Historia niedostępna. Spróbuj ponownie.'}finally{this.disabled=false}
+};
+async function request(path,body,timeout=6500){
+ if(loginNeeded)throw Object.assign(Error('Wymagane logowanie'),{http:403});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const res=await fetch(path,{cache:'no-store',signal:controller.signal,...(body===undefined?{}:{method:'POST',headers:{'X-SQ6RT':'1','Content-Type':'text/plain'},body})});
+  if(res.status===401||res.status===403){
+   if(!loginNeeded){loginNeeded=true;el('login6').showModal()}
+   throw Object.assign(Error('Wymagane logowanie'),{http:res.status});
+  }
+  const text=await res.text();
+  if(!res.ok)throw Object.assign(Error(text||String(res.status)),{http:res.status});
+  return text;
+ }catch(e){
+  if(e.http)throw e;
+  throw Error(controller.signal.aborted?'Stacja nie odpowiedziała w ciągu '+timeout/1000+' s.':'Utracono połączenie ze stacją.');
+ }finally{clearTimeout(timer)}
 }
-async function refresh(){
- if(busy||reading||document.hidden)return;
+async function rolesUpdate(body){
+ const msg=el('rolesMsg'),box=el('rolesRows'),save=el('rolesSave'),reload=el('rolesList');
+ if(save.disabled||busy)return;
+ save.disabled=reload.disabled=true;
+ msg.textContent='Proszę czekać…';
+ try{
+  const result=await request('/roles',body==='list'?undefined:body);
+  box.replaceChildren();
+  for(const entry of result.trim().split('\n').filter(Boolean)){
+   const [role,key]=entry.split(' ');
+   if(!/^[a-f0-9]{64}$/i.test(key))throw Error('Niepełna lista');
+   const label=role==='65'?'Wi-Fi i status':(+role&3)===3?'Administrator':'Rola '+role;
+   const b=node('button',label+' · '+key.slice(0,12)+'…'+key.slice(-8));
+   b.title=key;b.style.maxWidth='100%';b.style.whiteSpace='normal';
+   b.onclick=()=>{el('rolesKey').value=key;el('rolesMode').value=(+role&3)===3?'A':'W';msg.textContent=label};
+   box.append(b);
+  }
+  msg.textContent=body==='list'?(result?'Wybierz węzeł, aby zmienić jego rolę.':'Brak zapisanych węzłów.'):'Zapisano uprawnienia.';
+ }catch(e){msg.textContent=({400:'Sprawdź klucz publiczny.',404:'Nie znaleziono węzła.',409:'Stacja zajęta lub lista pełna.',507:'Błąd zapisu w pamięci.'})[e.http]||'Sprawdź listę ponownie. '+e.message}
+ finally{save.disabled=reload.disabled=false}
+}
+el('rolesList').onclick=()=>rolesUpdate('list');
+el('rolesForm').onsubmit=e=>{
+ e.preventDefault();
+ const key=el('rolesKey').value,mode=el('rolesMode');
+ if(!/^[a-f0-9]{64}$/i.test(key)||/^0+$/.test(key)){el('rolesMsg').textContent='Sprawdź klucz publiczny.';return}
+ if(confirm(mode.selectedOptions[0].textContent+'\n'+key+'\nPotwierdzasz zmianę?'))rolesUpdate(mode.value+key);
+};
+let pollAfter=0;
+async function refresh(fast=false){
+ if(loginNeeded||busy||reading||document.hidden)return;
  reading=true;
- try{render(await request('/data'),await request('/diag'));if(!pages[2].hidden)await loadEnergy()}
- catch(e){el('status').textContent='Brak aktualnych danych';el('status').style.color='var(--sun)'}
+ try{
+  if(fast&&data.length>=57&&!document.body.classList.contains('offline')){
+    const next=(await request('/live',undefined,3500)).trim().split('|');
+    if(busy)return;
+    live(next);data=next;
+  }else{
+    const raw=await request('/data');if(busy)return;
+    const diag=await request('/diag');if(busy)return;
+    render(raw,diag);lastFull=Date.now();
+    if(!pages[2].hidden)await loadEnergy();
+  }
+ }catch(e){if(!busy){stale();lastFull=0;pollAfter=Date.now()+5000}}
  finally{reading=false}
 }
+el('save4').onclick=async()=>{
+ if(busy)return;
+ busy=true;
+ try{el('result4').textContent=await request('/cmd','window '+(el('win4').selectedIndex+(el('auto4').checked?5:0)))}
+ catch{el('result4').textContent='Brak potwierdzenia'}
+ finally{busy=false;refresh()}
+};
 async function command(text,path='/cmd'){
  if(busy)return;
  busy=true;
@@ -263,6 +1139,17 @@ async function command(text,path='/cmd'){
 el('drive').oninput=()=>el('driveLabel').textContent=el('drive').value+' dBm';
 el('setDrive').onclick=()=>{if(confirm('Zapisać '+el('drive').value+' dBm sterowania SX1262? Zmiana dotyczy kolejnych transmisji.'))command('tx '+el('drive').value,'/options')};
 el('calibrate').onclick=()=>{if(el('measured').value)command('rf '+data[7]+' '+el('measured').value,'/options')};
+function packetEstimate(){
+ const n=+data[31],ms=+data[5]/n,p=+el('excess').value,u=+el('uncert').value;
+ const ok=n>0&&ms>0&&p>0&&u>=0&&el('uncert').value!=='';
+ list('packetCost',[['Udane TX',n],['Średni czas TX',n?ms.toFixed(1)+' ms':'—'],['Dodatkowo na TX',ok?(p*ms/1000).toFixed(2)+' ± '+(u*ms/1000).toFixed(2)+' mJ':'—']]);
+}
+el('excess').oninput=el('uncert').oninput=packetEstimate;
+el('saveSh').onclick=()=>{
+ const r=[0,1,2].map(i=>+el('sh'+i).value);
+ if(!r.every(x=>Number.isInteger(x)&&Math.abs(x)>=5&&Math.abs(x)<=500))return note('Wybierz 5–500 mΩ lub −500 do −5 mΩ');
+ if(confirm('Zatwierdzić boczniki? Zmiana wartości wyzeruje historię. Najpierw pobierz CSV.'))command('shunts '+r.join(' '),'/options')
+};
 el('meter').onclick=()=>{const mv=Number(el('limit').value);if(!el('limit').value||!Number.isInteger(mv)||!(mv===0||(mv>=2500&&mv<=4200)))return note('Wpisz 0 lub 2500–4200 mV');command('alarm '+mv,'/options')};
 el('mqtt').onclick=()=>command('mqtt '+el('broker').value,'/options');
 el('restore').onclick=async()=>{
@@ -270,66 +1157,282 @@ el('restore').onclick=async()=>{
  if(file&&file.size<=8192&&confirm('Przywrócić preferencje i zrestartować ESP?'))command('restore '+(await file.text()).trim(),'/options');
 };
 el('csv').onclick=()=>{
- const rows=['hours_ago,rx,tx,forwarded,rssi_dbm,snr_db,noise_dbm,samples,bat_v,bat_peak_ma,bat_net_wh,pv_wh,load_wh,pv_v,load_v,pv_peak_ma,load_peak_ma,bat_in_wh,bat_out_wh'];
- for(const hour of hours){
-  if(+hour[1]>Math.floor(data[0]/3600))continue;
+ const rows=['hours_ago,rx,tx,forwarded,rssi_dbm,snr_db,noise_dbm,samples,bat_v,bat_peak_ma,bat_net_wh,pv_wh,load_wh,pv_v,load_v,pv_peak_ma,load_peak_ma,bat_in_wh,bat_out_wh,measured_ms'];
+ for(const hour of window65()){
+  if(!populated(hour))continue;
   const row=hour.slice(1);
   if(!+hour[2])row[4]=row[5]='';
-  if(!+hour[8])row.fill('',8);
+  if(!+hour[8])row.fill('',8,19);
   rows.push(row.join(','));
  }
  const a=node('a','');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));
  a.download='SQ6RT-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-el('save').onclick=()=>{
- const name=el('ssid').value;
- if(!name||name.includes('|'))return note('Sprawdź nazwę sieci');
- command(name+'|'+el('pass').value,'/network');el('pass').value='';
+const box=el('wifiBox'),wifiMsg=el('scanMsg'),ssid=el('ssid'),pass=el('pass');
+function chooseNet(name){
+ ssid.value=name;ssid.readOnly=!!name;pass.value='';el('wifiErr').textContent='';
+ box.showModal();(name?pass:ssid).focus();
+}
+el('manual').onclick=()=>chooseNet('');
+el('cancelNet').onclick=()=>box.close();
+box.onclose=()=>pass.value='';
+el('scan').onclick=async()=>{
+ if(busy)return;
+ const root=el('wifiRows');root.replaceChildren();
+ el('scan').disabled=el('manual').disabled=true;
+ wifiMsg.textContent='Szukam sieci w pobliżu…';
+ try{
+  let raw=await request('/wifi-list','start');
+  for(let i=0;i<13&&raw==='wait';i++){
+   await pause(650);if(transfer)return;
+   raw=await request('/wifi-list','poll');
+  }
+  if(raw==='wait')throw Error();
+  const nets=new Map();
+  for(const line of raw.split('\n')){
+   const [r,name]=line.split('|');
+   if(name&&Number.isFinite(+r))nets.set(name,Math.max(+r,nets.get(name)??-200));
+  }
+  for(const [name,r] of [...nets].sort((a,b)=>b[1]-a[1])){
+   const btn=node('button','');btn.append(node('bdi',name),node('small',r+' dBm'));
+   btn.onclick=()=>chooseNet(name);root.append(btn);
+  }
+  wifiMsg.textContent=nets.size?'Wybierz sieć · '+nets.size:'Brak pasujących sieci. Spróbuj ponownie lub wpisz nazwę ręcznie.';
+ }catch{wifiMsg.textContent='Nie udało się wyszukać sieci. Spróbuj ponownie lub wpisz nazwę ręcznie.'}
+ finally{el('scan').disabled=el('manual').disabled=false}
+};
+el('wifiForm').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const err=el('wifiErr'),len=v=>new TextEncoder().encode(v).length;
+ if(!ssid.value||ssid.value.includes('|')||len(ssid.value)>32||len(pass.value)>63){err.textContent='Sprawdź nazwę (do 32 bajtów, bez |) i hasło (do 63 bajtów).';return}
+ busy=el('save').disabled=el('cancelNet').disabled=true;box.oncancel=e=>e.preventDefault();
+ try{
+  await request('/network',ssid.value+'|'+pass.value);
+  box.close();wifiMsg.textContent='Zapisano. Połącz się z domowym Wi-Fi. Adres stacji sprawdzisz przez svc status.';
+ }catch{err.textContent='Brak potwierdzenia zapisu. Sprawdź połączenie ze stacją.'}
+ finally{busy=el('save').disabled=el('cancelNet').disabled=false;box.oncancel=null}
+};
+// The panel is served over local HTTP, where SubtleCrypto may be unavailable.
+function sha256(bytes){
+ const h=new Uint32Array(8),k=new Uint32Array(64);
+ for(let i=0,n=2;i<64;n++){
+  let prime=true;
+  for(let f=2;f*f<=n;f++)if(n%f===0){prime=false;break}
+  if(!prime)continue;
+  if(i<8)h[i]=Math.sqrt(n)*4294967296;
+  k[i++]=Math.cbrt(n)*4294967296;
+ }
+ const buf=new Uint8Array(Math.ceil((bytes.length+9)/64)*64);
+ buf.set(bytes);buf[bytes.length]=128;
+ const view=new DataView(buf.buffer);view.setUint32(buf.length-4,bytes.length*8);
+ const r=(x,n)=>(x>>>n)|(x<<(32-n)),w=new Uint32Array(64);
+ for(let pos=0;pos<buf.length;pos+=64){
+  let [a,b,c,d,e,f,g,j]=h;
+  for(let i=0;i<64;i++){
+   if(i<16)w[i]=view.getUint32(pos+i*4);
+   else{
+    const x=w[i-15],y=w[i-2];
+    w[i]=w[i-16]+(r(x,7)^r(x,18)^(x>>>3))+w[i-7]+(r(y,17)^r(y,19)^(y>>>10));
+   }
+   const t=j+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+k[i]+w[i];
+   const u=(r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c));
+   j=g;g=f;f=e;e=(d+t)|0;d=c;c=b;b=a;a=(t+u)|0;
+  }
+  const state=[a,b,c,d,e,f,g,j];for(let i=0;i<8;i++)h[i]+=state[i];
+ }
+ return Array.from(h,x=>x.toString(16).padStart(8,'0')).join('');
+}
+async function appFile(file){
+ if(file.size<288||file.size>1310720)throw Error('Rozmiar aplikacji poza zakresem');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(bytes[0]!==233||!bytes[1]||bytes[1]>16||bytes[12]!==5||bytes[13]||new DataView(bytes.buffer).getUint32(32,true)!==0xabcd5432)throw Error('Wymagana aplikacja ESP32-C3 bez bootloadera');
+ return bytes;
+}
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const duration=sec=>Number.isFinite(sec)?Math.floor(Math.ceil(sec)/60)+' min '+String(Math.ceil(sec)%60).padStart(2,'0')+' s':'—';
+const stepNames=[...el('steps').children];
+let transfer=false,watch=null,selectedFile=null;
+function phase(index,name,text,error=false){
+ el('stage').textContent=name;el('otaText').textContent=text;
+ el('tracker').classList.toggle('err',error);
+ stepNames.forEach((s,i)=>s.className=i<index?'passed':i===index?'current':'');
+}
+function progress(done,total){
+ el('progress').value=total?done/total:0;
+ el('progress').title=done+' / '+total+' B';
+ el('pct').textContent=(total?Math.floor(done*100/total):0)+'%';
+}
+function lock(on){
+ transfer=busy=on;el('file').disabled=on;el('upload').disabled=on||!selectedFile;
+ el('retryBoot').hidden=true;
+ tabs.forEach((t,i)=>{t.disabled=on&&i!==4||i<2&&!el('rescue').hidden});
+ if(on){el('alert66').hidden=true;show(4);stale();el('status').textContent='Aktualizacja OTA';}
+}
+function saveWatch(x){
+ try{if(x)sessionStorage.setItem('solar-ota',JSON.stringify(x));else sessionStorage.removeItem('solar-ota')}catch{}
+}
+async function boot(){
+ const [version,id,elf,state,up,slot,fault]=(await request('/boot',undefined,10000)).trim().split('|');
+ if(!/^[a-f0-9]{64}$/.test(elf)||!id||!['pending','checking','ready','fault'].includes(state)||![16,17].includes(+slot)||!Number.isFinite(+up))throw Object.assign(Error('Nieznana odpowiedź stacji'),{http:409});
+ return {version,id,elf,state,up:+up,slot:+slot,fault};
+}
+function showDone(v){
+ progress(1,1);el('otaStats').replaceChildren();
+ phase(5,'Stacja gotowa','Uruchomiono '+v+'. Właściwy obraz i tryb odbioru radia potwierdzone.');
+}
+async function reconnect(info){
+ watch=info;lock(true);progress(1,1);
+ const until=Date.now()+180000;
+ let seen=false;
+ while(Date.now()<until){
+  const remaining=Math.ceil((info.restart-Date.now())/1000);
+  if(remaining>0){
+   phase(3,'Restart za '+remaining+' s','Obraz zweryfikowany. Nie odłączaj zasilania.');
+   await pause(250);continue;
+  }
+  if(!seen)phase(3,'Ponowne łączenie','Czekam na stację od '+duration(Math.max(0,(Date.now()-info.restart)/1000))+'. Jeśli używasz AP, pozostań w sieci SQ6RT-Solar.');
+  let b;
+  try{b=await boot()}catch(e){
+   seen=false;
+   if(e.http===401||e.http===403){
+    saveWatch({...info,at:Date.now()});
+    phase(4,'Wymagane logowanie','Po zalogowaniu sprawdzę wynik aktualizacji.');
+    return;
+   }
+   await pause(2000);continue;
+  }
+  if(b.id===info.old){await pause(1500);continue}
+  if(b.elf!==info.elf||b.slot===info.slot||b.state==='fault'){
+   phase(4,'Stacja wymaga sprawdzenia',b.state==='fault'?'Błąd po starcie · '+b.fault:'Działa inny obraz lub poprzednia partycja. Możliwe wycofanie aktualizacji.',true);
+   saveWatch(null);lock(false);refresh();return;
+  }
+  seen=true;
+  if(b.state==='ready'){
+   showDone(b.version);
+   saveWatch({done:b.version,at:Date.now()});
+   await pause(1200);location.reload();return;
+  }
+  const estimate=b.state==='pending'?Math.max(0,63-b.up):Math.max(0,4-b.up);
+  phase(4,'Sprawdzanie radia','Firmware '+b.version+' działa od '+b.up+' s. '+(estimate?'Do kontroli RX około '+estimate+' s.':'Czekam na potwierdzenie RX.'));
+  await pause(1800);
+ }
+ saveWatch(null);lock(false);
+ phase(4,'Brak potwierdzenia','Sprawdź połączenie Wi-Fi i zaloguj się ponownie. Jeśli adres stacji się zmienił, odczytaj go przez svc status. Nie wgrywaj pliku ponownie bez sprawdzenia.',true);
+ el('retryBoot').hidden=false;
+}
+el('retryBoot').onclick=()=>{if(!busy&&watch)reconnect(watch)};
+function startPanel(){
+ let pending;
+ try{pending=JSON.parse(sessionStorage.getItem('solar-ota'))}catch{}
+ if(pending&&Date.now()-pending.at<240000){
+  if(pending.done){showDone(pending.done);saveWatch(null);show(4);refresh();return}
+  if(pending.elf){reconnect(pending);return}
+ }
+ saveWatch(null);
+ const tab=['start','radio','zasilanie','dziennik','serwis'].indexOf(location.hash.slice(1));
+ show(Math.max(0,tab));if(tab!==2)refresh();
+}
+el('file').onchange=async()=>{
+ const file=el('file').files[0];
+ selectedFile=null;el('upload').disabled=true;el('approval').hidden=el('retryBoot').hidden=true;
+ progress(0,1);el('otaStats').replaceChildren();
+ if(!file){phase(0,'Wybór pliku','Wybierz aplikację stacji.');return}
+ phase(0,'Kontrola pliku','Sprawdzam rozmiar i sumę obrazu.');
+ try{
+  const bytes=await appFile(file);
+  if(el('file').files[0]!==file)return;
+  if(bytes[23]!==1||sha256(bytes.subarray(0,-32))!==hex(bytes.subarray(-32)))throw Error('Błędna suma wewnętrzna obrazu');
+  const strings=new TextDecoder().decode(bytes);
+  if(!strings.includes('SQ6RT Solar')||!strings.includes('E22P OK'))throw Error('Nie rozpoznano aplikacji SQ6RT Solar E22P');
+  const hash=sha256(bytes);
+  selectedFile={bytes,hash,elf:hex(bytes.subarray(176,208))};
+  el('approval').textContent='SHA-256 · '+hash;el('approval').hidden=false;
+  el('upload').disabled=false;
+  phase(0,'Plik sprawdzony',bytes.length.toLocaleString('pl-PL')+' B · kliknij Wgraj i uruchom.');
+ }catch(e){if(el('file').files[0]===file)phase(0,'Odrzucono plik',e.message,true)}
 };
 el('upload').onclick=async()=>{
- const file=el('file').files[0];
- if(!file||busy||!confirm("Wgrać obraz i uruchomić ponownie ESP?"))return;
- busy=true;
- try{
-  const bytes=new Uint8Array(await file.arrayBuffer());
-  if(bytes.length>1310720||bytes[0]!==233||bytes[12]!==5)throw Error('Sprawdź obraz aplikacji C3');
-  const lut=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
-  const pause=ms=>new Promise(r=>setTimeout(r,ms));
-  async function otaRequest(path,body){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-   try{
-    const res=await fetch(path,{cache:'no-store',signal:controller.signal,...(body===undefined?{}:{method:'POST',headers:{'X-SQ6RT':'1','Content-Type':'text/plain'},body})});
-    const text=await res.text();
-    if(!res.ok){const e=Error(text||res.status);e.http=res.status;throw e;}
-    return text;
-   }finally{clearTimeout(timer)}
-  }
-  async function position(){
-   const x=Number(await otaRequest('/ota'));
-   if(!Number.isInteger(x)||x<0||x>bytes.length)throw Error('Niepoprawna pozycja OTA');
-   return x;
-  }
-  let i=await position(), failures=0;
-  while(i<bytes.length){
-   const end=Math.min(i+1024,bytes.length);
-   const hex=Array.from(bytes.subarray(i,end),b=>lut[b]).join('');
-   try{
-    const next=Number(await otaRequest('/ota?pos='+i,hex));
-    if(next!==end)throw Error('Niepoprawne potwierdzenie');
-    i=next;failures=0;
-   }catch(e){
-    if(e.http===400||e.http===401||e.http===403||++failures>20)throw e;
-    el('otaText').textContent='Wznawianie · '+Math.floor(100*i/bytes.length)+' %';
-    await pause(1000);
-    try{const pos=await position();if(pos<i||pos>end)throw Error('Pozycja OTA zmieniona');if(pos===end)failures=0;i=pos;}
-    catch(check){if(check.http===409||check.http===401||check.http===403)throw check;}
+ if(!selectedFile||busy||!confirm('Wgrać aplikację i ponownie uruchomić stację?'))return;
+ const {bytes,hash,elf}=selectedFile,total=bytes.length;
+ lock(true);
+ let sid,clock,i=0,retries=0,base=0,start=0,last=0,step='Kontrola stacji',checking=false;
+ progress(0,total);el('otaStats').replaceChildren();
+ const fatal=e=>e.http&&e.http<500&&![408,429].includes(e.http);
+ async function retry(label,fn){
+  step=label;checking=true;
+  try{
+   const until=Date.now()+150000;
+   for(let n=1;;n++){
+    phase(sid?1:0,label,'Próba '+n+' · '+(sid?'potwierdzono '+i+' B':'czekam na odpowiedź stacji'));
+    try{return await fn()}catch(e){
+     if(fatal(e)||Date.now()>=until||n>=32)throw e;
+     let wait=Math.min(5,n);
+     while(wait){
+      phase(sid?1:0,label,e.message+' Ponawiam za '+wait--+' s.');
+      await pause(1000);
+     }
+    }
    }
-   el('progress').value=i/bytes.length;
-   el('otaText').textContent=Math.floor(i/bytes.length*100)+' %';
+  }finally{checking=false}
+ }
+ function stats(){
+  const elapsed=(performance.now()-start)/1000,rate=elapsed>0?(i-base)/elapsed:0;
+  const eta=rate>0&&i>base+3072?Math.ceil((total-i)/rate):NaN;
+  metrics('otaStats',[['Potwierdzono',(i/1024).toFixed(1)+' / '+(total/1024).toFixed(1)+' KiB'],['Średnio',rate?(rate/1024).toFixed(1)+' KiB/s':'—'],['Czas zapisu',duration(elapsed)],['Do końca zapisu',duration(eta)]]);
+  if(!checking&&performance.now()-last>4000)el('otaText').textContent='Czekam na potwierdzenie zapisu · '+Math.floor((performance.now()-last)/1000)+' s';
+ }
+ async function position(){
+  const [key,x,extra]=(await request('/ota/start?len='+total,hash,12000)).trim().split('|');
+  if(!/^[1-9]\d*$/.test(key)||!/^\d+$/.test(x))throw Object.assign(Error('Błędna odpowiedź OTA'),{http:409});
+  if(extra!==undefined||+key>4294967295||(sid&&sid!==key)||+x>total||(+x!==total&&+x%1536))throw Object.assign(Error('Niezgodna sesja lub pozycja OTA'),{http:409});
+  sid=key;return +x;
+ }
+ try{
+  phase(0,'Łączenie ze stacją','Sprawdzam autoryzację i rozmiar partycji.');
+  while(reading)await pause(80);
+  const old=await retry(step,boot);
+  if(old.elf===elf&&old.state==='ready'){lock(false);phase(5,'Ten obraz już działa',old.version+' · ponowne wgranie nie jest potrzebne.');refresh();return}
+  if(old.state==='checking'||old.state==='pending')throw Error('Poprzednia aktualizacja nadal czeka na potwierdzenie.');
+  i=base=await retry("Rozpoczęcie lub wznowienie OTA",position);progress(i,total);
+  start=last=performance.now();stats();clock=setInterval(stats,1000);
+  phase(1,i?'Wznowiono zapis':'Zapis aplikacji','Pasek pokazuje bajty potwierdzone przez stację.');
+  let failures=0;
+  while(i<total){
+   step='Zapis bloku od '+i+' B';
+   const end=Math.min(i+1536,total);
+   try{
+    const n=Number(await request('/ota?sid='+sid+'&pos='+i,btoa(String.fromCharCode(...bytes.subarray(i,end))),12000));
+    if(n!==end)throw Object.assign(Error('Niepoprawne potwierdzenie'),{http:409});
+    i=n;
+   }catch(e){
+    if(fatal(e))throw e;
+    phase(1,'Wznawianie transferu','Utracono odpowiedź. Próba '+(++retries)+' · ustalam liczbę zapisanych bajtów.');
+    await pause(1000);
+    const pos=await retry('Sprawdzanie pozycji OTA',position);
+    if(pos!==i&&pos!==end)throw Error('Niespójna pozycja OTA');
+    if(pos===i){if(++failures>=6)throw e;continue;}
+    i=pos;
+   }
+   failures=0;last=performance.now();progress(i,total);
+   if((retries&&el('stage').textContent!=='Zapis aplikacji')||el('otaText').textContent.startsWith('Czekam'))phase(1,'Zapis aplikacji','Trwa zapis · wznowienia '+retries);
   }
-  await otaRequest('/ota?pos='+bytes.length+'&finish=1','done');
-  el('otaText').textContent='Obraz zweryfikowany. Restart urządzenia.';
- }catch(e){el('otaText').textContent='OTA: '+e.message;note(e.message);busy=false}
+  clearInterval(clock);stats();
+  step='Kontrola obrazu';
+  phase(2,'Kontrola obrazu','Stacja sprawdza sumę SHA-256 i poprawność aplikacji.');
+  const info={elf,old:old.id,slot:old.slot,at:Date.now(),restart:Date.now()};
+  saveWatch(info);
+  let reply;
+  try{reply=await request('/ota?sid='+sid+'&pos='+total+'&finish=1','done',20000)}
+  catch(e){if(fatal(e))throw e}
+  if(reply&&/^OK\|\d+$/.test(reply))info.restart=Date.now()+Math.min(10000,+reply.split('|')[1]);
+  saveWatch(info);el('otaStats').replaceChildren();
+  await reconnect(info);
+ }catch(e){
+  clearInterval(clock);saveWatch(null);lock(false);
+  const hint=e.http===409||e.http===400?'':i===total?' Sprawdź stan stacji przed kolejną próbą.':' Sprawdź Wi-Fi i wybierz Wgraj dla tego samego pliku.';
+  phase(i===total?2:sid?1:0,'Przerwano · '+step,e.message+' '+(i?'Potwierdzono '+i+' B.':'Brak potwierdzenia zapisu.')+hint,true);refresh();
+ }
 };
 let samples6=[],periods6=[],days6=[],seq6=0,display6=[],dots6=0;
 const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'—';
@@ -346,8 +1449,8 @@ el('updatePW').onclick=async()=>{
  busy=true;
  try{
   await request('/password',x.value);
-  x.value=y.value='';msg.textContent='Zapisano. Odśwież stronę i zaloguj się nowym hasłem jako admin.';
-  el('updatePW').disabled=true;
+  x.value=y.value='';msg.textContent='Zapisano. Po odświeżeniu zaloguj się nowym hasłem jako admin.';
+  el('updatePW').disabled=true;setTimeout(()=>location.reload(),2000);
  }catch(e){busy=false;msg.textContent=e.message}
 };
 async function loadEnergy(){
@@ -355,11 +1458,11 @@ async function loadEnergy(){
  const n=++seq6,k=pick('rail');
  try{
   const raw=await request('/energy?ch='+k);
-  if(n!==seq6)return;
+  if(n!==seq6||busy||pages[2].hidden)return;
   const lines=raw.trim().split('\n'),take=t=>lines.filter(x=>x.startsWith(t+'|')).map(x=>x.split('|').slice(1).map(Number));
   samples6=take('S');periods6=take('H');days6=take('D');
   displayBalance();draw6();
- }catch(e){if(n===seq6)el('range6').textContent='Odczyt historii nie powiódł się. Widoczne dane mogą być nieaktualne.'}
+ }catch(e){if(n===seq6){samples6=[];periods6=[];days6=[];displayBalance();draw6();el('range6').textContent='Odczyt historii nie powiódł się. Spróbuję ponownie.'}}
 }
 function displayBalance(){
  const i=pick('when'),rows=days6.filter(r=>i===2||r[0]===i);
@@ -372,7 +1475,7 @@ function displayBalance(){
  ['Średnia moc PV',valid?fmt(pv/duration,3)+' W':'—'],
  ['Średni pobór stacji',valid?fmt(load/duration,3)+' W':'—'],
  ['Uzysk / pobór 5 V',valid&&load>0?fmt(100*pv/load,1)+' %':'—'],
- ['Odpowiednik pełnych 10 W',valid?fmt(pv/10,3)+' h':'—'],
+
  ['Reszta bilansu¹',valid?wh(pv+out-load-inc)+' Wh':'—']]);
  el('coverage').textContent=(valid?'Czas objęty pomiarem · '+seconds(Math.round(ms/1000)):'Brak próbek dla tego okresu')+'. ¹ PV + energia z ogniw − stacja − ładowanie. Obejmuje m.in. straty, pobór elektroniki i błędy pomiaru.';
  const t=node('table',''),head=t.insertRow();
@@ -386,7 +1489,7 @@ function displayBalance(){
    if(k===2||k===3){const bar=node('em','');bar.style.width=Math.max(0,100*(k===2?p:l)/max)+'%';bar.style.background=k===2?'#ffb75c':'#8ebeff';cell.append(bar)}
   });
  }
- el('week').replaceChildren(days6.length?t:node('p','Brak historii odczytów.'));
+ el('week').replaceChildren(days6.length?t:node('p','Brak historii odczytów.'));solarDays();panelHours();
 }
 function draw6(){
  const mode=pick('period'),size=[120,6,24][mode]||24;
@@ -435,5 +1538,26 @@ el('rail').onchange=()=>{el('cursor6').textContent='';loadEnergy()};
 el('period').onchange=()=>{el('cursor6').textContent='';draw6()};
 window.addEventListener('resize',()=>{if(!pages[2].hidden)draw6()});
 
-show(0);refresh();setInterval(refresh,5000);
+function scheduled(){
+ if(loginNeeded||transfer||document.hidden)return;
+ const now=Date.now(),energy=!pages[2].hidden;
+ if((staleAt && now-staleAt>6500) || (lastValid && now-lastValid>14500))stale();
+ else if(staleAt)el('age').textContent='Próbka sprzed '+(Math.max(0,now-staleAt)/1000).toFixed(1)+' s';
+ if(loginNeeded||busy||reading||document.hidden)return;
+ if(now<pollAfter)return;
+ if(now-lastFull>=(energy?10000:5000))refresh();
+ else if(energy&&now-lastValid>=1600)refresh(true);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!loginNeeded&&!document.hidden&&!transfer){
+  lastFull=0;
+  if(staleAt&&Date.now()-staleAt>6500){
+   staleAt=lastValid=0;flow(data,false);quick65(data,false);
+   el('status').textContent='Odświeżanie pomiarów…';
+  }
+  refresh();
+ }
+});
+setInterval(scheduled,500);
+startPanel();
 </script></html>

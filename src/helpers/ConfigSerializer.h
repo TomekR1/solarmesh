@@ -15,8 +15,8 @@
 #endif
 
 class ConfigSerializer {
-  bool _first;
-  int8_t _depth;
+  bool _first{};
+  int8_t _depth{};
   bool _dirty = false;
 
 protected:
@@ -29,7 +29,7 @@ protected:
     uint8_t rd_mode;
     char pending;
     char rd_buf[CONFIG_MAX_TOKEN_LEN];
-    char _keys[CONFIG_MAX_DEPTH][CONFIG_MAX_KEYLEN];
+    char _keys[CONFIG_MAX_DEPTH][CONFIG_MAX_KEYLEN]{};
 
   public:
     bool success = true;

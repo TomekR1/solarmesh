@@ -14,6 +14,10 @@ static File openWrite(FILESYSTEM* _fs, const char* filename) {
 void ClientACL::load(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   _fs = fs;
   num_clients = 0;
+  #ifdef SQ6RT_SERVICE
+  if (!_fs->exists("/s_contacts") && _fs->exists("/acl.old"))
+    _fs->rename("/acl.old","/s_contacts");
+  #endif
   if (_fs->exists("/s_contacts")) {
   #if defined(RP2040_PLATFORM)
     File file = _fs->open("/s_contacts", "r");
@@ -54,7 +58,29 @@ void ClientACL::load(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
 
 void ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   _fs = fs;
-  File file = openWrite(_fs, "/s_contacts");
+  writeList(fs, "/s_contacts", filter);
+}
+
+#ifdef SQ6RT_SERVICE
+bool ClientACL::commitList(FILESYSTEM* fs) {
+  const char *path="/s_contacts", *old="/acl.old", *tmp="/acl.new";
+  if(!writeList(fs,tmp,nullptr))return false;
+  if(fs->exists(path)){
+    if(fs->exists(old) && !fs->remove(old))return false;
+    if(!fs->rename(path,old))return false;
+  }
+  if(!fs->rename(tmp,path)){
+    if(fs->exists(old))fs->rename(old,path);
+    return false;
+  }
+  if(fs->exists(old))fs->remove(old);
+  return true;
+}
+#endif
+
+bool ClientACL::writeList(FILESYSTEM* fs,const char* path,bool (*filter)(ClientInfo*)) {
+  File file = openWrite(fs, path);
+  unsigned records=0;
   if (file) {
     uint8_t unused[2];
     memset(unused, 0, sizeof(unused));
@@ -71,10 +97,18 @@ void ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
       success = success && (file.write(c->out_path, 64) == 64);
       success = success && (file.write(c->shared_secret, PUB_KEY_SIZE) == PUB_KEY_SIZE);
 
-      if (!success) break; // write failed
+      if (!success){file.close();return false;}
+      ++records;
     }
     file.close();
+#ifdef SQ6RT_SERVICE
+    File check=fs->open(path,"r");
+    return check && check.size()==136u*records;
+#else
+    return true;
+#endif
   }
+  return false;
 }
 
 bool ClientACL::clear() {

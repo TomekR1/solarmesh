@@ -1,0 +1,36 @@
+SolarMesh 6.6-rc6   |   Pierwsza próba na stole
+
+Przed wgraniem
+[ ] To istniejący repeater SQ6RT z ESP32-C3, 4 MiB, E22P i zachowaną
+    tożsamością. Zapisz publiczne ID oraz dotychczasowe ustawienia radia.
+[ ] Antena podłączona, zasilanie stabilne, dostęp USB na wypadek utraty Wi-Fi.
+[ ] Zachowaj kopię urządzenia. Instrukcja i sposób przywracania są w START.txt.
+[ ] Opcjonalnie sprawdź pliki na Macu bez podłączania urządzenia.
+    W rozpakowanym folderze wykonaj bash Wgraj-USB.command --check
+
+Wybierz jedną metodę
+[ ] Działająca 6.6-rc1 z kopią USB → Serwis → Aktualizacja stacji.
+    Wybierz firmware/SolarMesh-6.6-rc6-app.bin. Postępuj wg START.txt, pkt 6.
+    Po 100% zaczekaj na restart i potwierdzenie „Stacja gotowa”.
+    Przy braku powrotu sprawdź sieć i adres przez svc status.
+[ ] Starsza lub niestabilna wersja → USB zgodnie z pkt 1 i 2 w START.txt.
+    Przy nieznanym układzie pamięci lub odmowie instalatora przerwij próbę.
+
+Po starcie
+[ ] Wersja 6.6-rc6, to samo ID, poprawny profil i komunikat E22P OK.
+[ ] Serwis → Pobierz raport testowy. Zachowaj TXT jako pomiar początkowy.
+[ ] Na drugim węźle sprawdź odbiór i nadawanie, osobno sprawdź przekazanie.
+    Zestaw liczniki RX / TX / FWD w raportach przed i po próbie.
+[ ] Sprawdź wartości boczników i porównaj napięcia z miernikiem.
+    W słońcu i po zasłonięciu panelu obserwuj kierunek prądu akumulatora.
+    Oczekuj zmiany na rozładowanie, gdy PV nie pokrywa poboru.
+[ ] Włącz Wi-Fi i BLE razem. Odśwież panel, porównaj radio, pobierz drugi
+    raport. Sprawdź, czy po zamknięciu usług repeater nadal przekazuje.
+[ ] Dłuższy test obejmuje 10 zimnych startów i dobę działania.
+    Sprawdź czas pracy, restarty, luki w odczytach i najmniejszy zapas RAM.
+
+Jeżeli wystąpi błąd
+Zachowaj raporty TXT i godzinę problemu. Przy -707 dodatkowo zachowaj
+wiersze RF # z USB, razem z wartościami SPI, st, err, BUSY i numerem próby.
+Jeśli panel nie działa, użyj konsoli 115200 według START.txt, pkt 3.
+Nie udostępniaj kopii flash, kluczy, haseł ani pliku preferencji.

@@ -38,10 +38,6 @@ void setup() {
   delay(1000);
 
   board.begin();
-#ifdef SQ6RT_SERVICE
-  roofBoot();
-#endif
-
 
 #ifdef HAS_EXTERNAL_WATCHDOG
   external_watchdog.begin();
@@ -62,7 +58,12 @@ void setup() {
   }
 #endif
 
-  if (!radio_init()) {
+  // No I2C, flash journal or WiFi before the E22P.
+  const bool radioOK = radio_init();
+#ifdef SQ6RT_SERVICE
+  roofBoot();
+#endif
+  if (!radioOK) {
     MESH_DEBUG_PRINTLN("Radio init failed!");
 #ifdef SQ6RT_SERVICE
     serviceFault("INIT");
@@ -125,6 +126,9 @@ void setup() {
   sensors.begin();
 
   the_mesh.begin(fs);
+#ifdef SQ6RT_SERVICE
+  if (serviceFailed()) return;
+#endif
 
 #ifdef DISPLAY_CLASS
   ui_task.begin(the_mesh.getNodePrefs(), FIRMWARE_BUILD_DATE, FIRMWARE_VERSION, "< Repeater >");
@@ -261,7 +265,11 @@ void loop() {
     board.sleep(0); // nrf ignores seconds param, sleeps whenever possible
 #else
     if (the_mesh.millisHasNowPassed(POWERSAVING_FIRSTSLEEP_SECS * 1000)) { // To check if it is time to sleep
-      board.sleep(30); // Sleep. Wake up after a while or when receiving a LoRa packet
+#ifdef SQ6RT_SERVICE
+      if (!meterBusy()) board.sleep(1); // bound meter gaps in power-save mode
+#else
+      board.sleep(30);
+#endif
     }
 #endif
   }

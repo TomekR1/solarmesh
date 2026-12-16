@@ -14,8 +14,8 @@ struct TransportKey {
 #define MAX_TKS_ENTRIES   16
 
 class TransportKeyStore {
-  uint16_t     cache_ids[MAX_TKS_ENTRIES];
-  TransportKey cache_keys[MAX_TKS_ENTRIES];
+  uint16_t     cache_ids[MAX_TKS_ENTRIES]{};
+  TransportKey cache_keys[MAX_TKS_ENTRIES]{};
   int num_cache;
 
   void putCache(uint16_t id, const TransportKey& key);

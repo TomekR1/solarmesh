@@ -4,7 +4,7 @@
 
 namespace mesh {
 
-Packet::Packet() {
+Packet::Packet() : transport_codes{}, path{}, payload{}, _snr(0) {
   header = 0;
   path_len = 0;
   payload_len = 0;
@@ -64,8 +64,10 @@ uint8_t Packet::writeTo(uint8_t dest[]) const {
 
 bool Packet::readFrom(const uint8_t src[], uint8_t len) {
   uint8_t i = 0;
+  if (!src || len<2) return false;
   header = src[i++];
   if (hasTransportCodes()) {
+    if (len<6) return false;
     memcpy(&transport_codes[0], &src[i], 2); i += 2;
     memcpy(&transport_codes[1], &src[i], 2); i += 2;
   } else {
@@ -75,6 +77,7 @@ bool Packet::readFrom(const uint8_t src[], uint8_t len) {
   if (!isValidPathLen(path_len)) return false;   // bad encoding
 
   uint8_t bl = getPathByteLen();
+  if (i + bl >= len) return false;
   memcpy(path, &src[i], bl); i += bl;
 
   if (i >= len) return false;   // bad encoding

@@ -63,15 +63,15 @@ class BaseChatMesh : public mesh::Mesh {
 
   ContactInfo contacts[MAX_CONTACTS+MAX_ANON_CONTACTS];
   int num_contacts;
-  int sort_array[MAX_CONTACTS+MAX_ANON_CONTACTS];
-  int matching_peer_indexes[MAX_SEARCH_RESULTS];
+  int sort_array[MAX_CONTACTS+MAX_ANON_CONTACTS]{};
+  int matching_peer_indexes[MAX_SEARCH_RESULTS]{};
   unsigned long txt_send_timeout;
 #ifdef MAX_GROUP_CHANNELS
   ChannelDetails channels[MAX_GROUP_CHANNELS];
   int num_channels;  // only for addChannel()
 #endif
   mesh::Packet* _pendingLoopback;
-  uint8_t temp_buf[MAX_TRANS_UNIT];
+  uint8_t temp_buf[MAX_TRANS_UNIT]{};
   ConnectionInfo connections[MAX_CONNECTIONS];
 
   mesh::Packet* composeMsgPacket(const ContactInfo& recipient, uint32_t timestamp, uint8_t attempt, const char *text, uint32_t& expected_ack);

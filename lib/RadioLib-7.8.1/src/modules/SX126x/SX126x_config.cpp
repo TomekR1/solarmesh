@@ -839,7 +839,9 @@ int16_t SX126x::config(uint8_t modem) {
 
   // wait for calibration completion
   this->mod->hal->delay(5);
+  const auto busySince = this->mod->hal->millis();
   while(this->mod->hal->digitalRead(this->mod->getGpio())) {
+    if (this->mod->hal->millis()-busySince >= 1000) return RADIOLIB_ERR_SPI_CMD_TIMEOUT;
     this->mod->hal->yield();
   }
 

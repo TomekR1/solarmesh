@@ -8,11 +8,13 @@ bool serviceAccess(const char *cmd, char *reply);
 void serviceFault(const char *reason);
 bool serviceFailed();
 void checkRadioHealth();
+const char* radioInfo();
 #include <stdint.h>
+#include <stddef.h>
 void roofBoot();
 void roofTick();
 void roofReady();
-void roofNeighbour(const uint8_t*,const char*,int,float);
+void roofNeighbour(const uint8_t*,const char*,int,float,int32_t,int32_t);
 void roofSent(bool);
 void restoreIfPending();
 void roofFault(const char*);
@@ -24,3 +26,12 @@ uint16_t roofBattery();
 bool roofUploading();
 
 void roofPower(char *reply);
+
+bool roofPending();
+bool meterBusy();
+void resumeAfterUpdate();
+void finishResume();
+bool radioChecked();
+void appendServiceCounters(char* buf,size_t len);
+
+void stationSeen(const uint8_t*,const char*,uint32_t,int32_t,int32_t,uint8_t,uint8_t);

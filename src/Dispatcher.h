@@ -140,9 +140,11 @@ protected:
   uint16_t _err_flags;
 
   Dispatcher(Radio& radio, MillisecondClock& ms, PacketManager& mgr)
-    : _radio(&radio), _ms(&ms), _mgr(&mgr)
+    : _mgr(&mgr), _radio(&radio), _ms(&ms)
   {
     outbound = NULL;
+    outbound_expiry = outbound_start = 0;
+    n_sent_flood = n_sent_direct = n_recv_flood = n_recv_direct = 0;
     total_air_time = rx_air_time = 0;
     next_tx_time = ms.getMillis();
     cad_busy_start = 0;

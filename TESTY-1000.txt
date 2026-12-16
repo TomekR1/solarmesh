@@ -1,0 +1,44 @@
+SolarMesh 6.6-rc6H5 • SQ6RT C3 E22P • 15.12.2026
+SolarMesh-6.6-rc6H5-app.bin
+SHA-256 912f4e97488411d9b65e6ec6b6f1a12460672aa91b5f14b9f5f7045fce958e18
+
+RAM:   [==        ]  24.5% (used 80308 bytes from 327680 bytes)
+Application image: 1306368 bytes; OTA space remaining: 4352
+========================= [SUCCESS] Took 12.20 seconds =========================
+SQ6RT_C3_E22P  SUCCESS   00:00:12.202
+
+31 wyników PASS w testach lokalnych i symulacjach.
+Testy panelu wykonano w Chrome z symulowanym ESP. Test klienta macOS obejmuje transport HTTP i zdarzenia interfejsu.
+Testy radia, pamięci i zasilania korzystają z modeli. Nie potwierdzają działania urządzenia na dachu ani rzeczywistego poboru energii.
+
+PASS STA awake during OTA, 90 s service window and sleep restored
+PASS post-OTA WiFi restart once, 30 s idle, 60 s cooldown, DHCP change, svc wifi, active HTTP, active OTA, AP, Off, timer wrap, no ESP reset
+PASS stalled STA OTA, no rejoin before 45 s, HTTP and OTA activity protect transfer, single rejoin per outage, DHCP, session preserved, idle expiry
+PASS STA announcements, DHCP lease change, link loss, automatic AP return, explicit AP preservation, active client, scan, active OTA, failed reconnect, radio wake and resume
+PASS: 5,15,30,60 min, always, autostart, OTA at timeout, 10000 BOTH/AP/OFF cycles, 4 link checks per 1000 ms, BLE failure & queue, WiFi loss, recovery, DHCP, AP failure, NVS, rescue, OTA resume, timeout, rollover and reboot
+PASS: authenticated OTA start, pending boot, slot limit, resume and conflicting image
+PASS: firmware upload, C3 descriptor, partial data, abort, image SHA-256, boot slot only after correct digest
+PASS role storage, reboot, failed rename recovery, removal and promotion
+PASS 256 permission values, home WiFi/status, prefixes and admin dispatch
+PASS: MeshCore 20000 RX -> forward -> TX cycles, direct, CRC, failed read, missing TX IRQ, TX failure, CAD, RX retries, queue recovery, tick wrap, airtime
+PASS: missing RX beyond 120 s rejects pending boot
+PASS: 60 simulated days, 5184000 readings, 32-bit rollover, 2880 checkpoints, damaged snapshot, calibration, full storage, OTA hold, low voltage, lost readings and boot confirmation
+PASS 1000 unique nodes, shared tags, reboot, CRC fallback, rate limit, rollover, overflow, interrupted tail. RAM 3000 bytes
+PASS: diagnostic download, tab resume, offline map, privacy of CSV, distance, alarms, runtime, shunt state, 30 and 365 days, import and responsive layouts
+PASS: 401/403 pause polling, single login prompt, OTA result recovered without retransmission
+PASS AbortController on boot/start, bounded retries, Polish error, no writes, 409 and malformed position stop immediately, finish sent once
+PASS simulated 61s before boot reply, start offline to 126s, 5 lost posts, 6th ACK lost, 11 missed position checks, last block recovered, single finish and verified boot
+PASS: panel, flow and stale samples, reconnect after reboot, rollback detection, calibration, TX model, fault, app header, SHA, OTA 1306368 B, dropped boot/start, dropped request and lost ACK + lost position check at 10/34/90%
+PASS mobile web list, cancel, admin, WiFi only, remove
+PASS 1000 entries, 50 pages, search, no background archive requests
+PASS: weighted RSSI/SNR, periods, incomplete data, chart, airtime metrics, CSV, peer filter and order, daily energy, Wp, offline sensor, display preferences, 7 widths
+PASS WiFi selection, sorting, duplicates, cancel, empty results and manual save
+PASS Mac packaged image, HTTP loopback, offline, slow and intermittent preflight, recovery after missed probes, Digest challenge, resume, lost request, lost ACK and status, SID change, lost finish, one finalization, new login, slot and ELF verification
+PASS H2 to H5 GUI transport incl dropped requests, ACKs and finish 1306368
+PASS: boot order, USB fault route, TCXO retry, XTAL, missing chip, SPI trace, DIO2 and RF gate
+PASS: mDNS announcement, multicast, unicast and IP change
+PASS: saved profile success and 7 errors, transient RX vs persistent fault, IRQ and TX exclusion, BUSY
+PASS: MeshCore location, omitted and invalid coordinates, truncated adverts, 50-entry neighbour table
+PASS: shunts, directions, Wh/mAh, dropout, saturation, retry, rollover, CRC
+PASS: Paho MQTT subscriber, local loopback broker fixture, retained replay excluded and JSON exported
+PASS: MQTT archive, 368 calendar days, DST, outages, restart, duplicate, retained and invalid reports, shunt change, JSON and CSV

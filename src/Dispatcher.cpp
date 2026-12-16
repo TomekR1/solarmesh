@@ -106,7 +106,7 @@ void Dispatcher::loop() {
       }
 
       _radio->onSendFinished();
-      logTx(outbound, 2 + outbound->getPathByteLen() + outbound->payload_len);
+      logTx(outbound, outbound->getRawLength());
       if (outbound->isRouteFlood()) {
         n_sent_flood++;
       } else {
@@ -118,7 +118,7 @@ void Dispatcher::loop() {
       MESH_DEBUG_PRINTLN("%s Dispatcher::loop(): WARNING: outbound packed send timed out!", getLogDateTime());
 
       _radio->onSendFinished();
-      logTxFail(outbound, 2 + outbound->getPathByteLen() + outbound->payload_len);
+      logTxFail(outbound, outbound->getRawLength());
 
       releasePacket(outbound);  // return to pool
       outbound = NULL;
@@ -149,6 +149,10 @@ void Dispatcher::loop() {
 bool Dispatcher::tryParsePacket(Packet* pkt, const uint8_t* raw, int len) {
   int i = 0;
 
+  if (!pkt || !raw || len < 2 || len > MAX_TRANS_UNIT) return false;
+#ifdef SQ6RT_SERVICE
+  pkt->relayed = false;
+#endif
   pkt->header = raw[i++];
   if (pkt->getPayloadVer() > PAYLOAD_VER_1) {
     MESH_DEBUG_PRINTLN("%s Dispatcher::checkRecv(): unsupported packet version", getLogDateTime());
@@ -156,6 +160,7 @@ bool Dispatcher::tryParsePacket(Packet* pkt, const uint8_t* raw, int len) {
   }
 
   if (pkt->hasTransportCodes()) {
+    if (len < 6) return false;
     memcpy(&pkt->transport_codes[0], &raw[i], 2); i += 2;
     memcpy(&pkt->transport_codes[1], &raw[i], 2); i += 2;
   } else {
@@ -362,11 +367,12 @@ void Dispatcher::checkSend() {
 }
 
 Packet* Dispatcher::obtainNewPacket() {
-  auto pkt = _mgr->allocNew();  // TODO: zero out all fields
+  auto pkt = _mgr->allocNew();
   if (pkt == NULL) {
     _err_flags |= ERR_EVENT_FULL;
   } else {
-    pkt->payload_len = pkt->path_len = 0;
+    pkt->header = pkt->payload_len = pkt->path_len = 0;
+    pkt->transport_codes[0] = pkt->transport_codes[1] = 0;
     pkt->_snr = 0;
 #ifdef SQ6RT_SERVICE
     pkt->relayed = false;

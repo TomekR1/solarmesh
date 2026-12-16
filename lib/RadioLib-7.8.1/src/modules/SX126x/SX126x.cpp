@@ -183,6 +183,9 @@ int16_t SX126x::reset(bool verify) {
   this->mod->hal->delay(1);
   this->mod->hal->digitalWrite(this->mod->getRst(), this->mod->hal->GpioLevelHigh);
 
+#ifdef SQ6RT_SERVICE
+  this->mod->hal->delay(5); // wait for reset release before polling BUSY
+#endif
   // return immediately when verification is disabled
   if(!verify) {
     return(RADIOLIB_ERR_NONE);
@@ -1118,7 +1121,9 @@ int16_t SX126x::launchMode() {
       RADIOLIB_ASSERT(state);
 
       // wait for BUSY to go low (= PA ramp up done)
+      const auto busySince = this->mod->hal->millis();
       while(this->mod->hal->digitalRead(this->mod->getGpio())) {
+        if (this->mod->hal->millis()-busySince >= 1000) return RADIOLIB_ERR_SPI_CMD_TIMEOUT;
         this->mod->hal->yield();
       }
     } break;
@@ -1429,7 +1434,12 @@ int16_t SX126x::modSetup(uint8_t modem) {
 
   // set TCXO control, if requested
   if(this->tcxoVoltage > 0.0f) {
+#ifdef SQ6RT_SERVICE
+    extern uint32_t sq6rtTcxoUs;
+    state = setTCXO(this->tcxoVoltage,sq6rtTcxoUs);
+#else
     state = setTCXO(this->tcxoVoltage);
+#endif
     RADIOLIB_ASSERT(state);
   }
 
@@ -1443,6 +1453,11 @@ int16_t SX126x::modSetup(uint8_t modem) {
     uint16_t errors = getDeviceErrors();
     RADIOLIB_DEBUG_BASIC_PRINTLN("Config failed, device errors: 0x%X", errors);
 
+#ifdef SQ6RT_SERVICE
+    // Keep the first device error. The board controls oscillator retries.
+    extern uint16_t sq6rtErrors;
+    sq6rtErrors = errors;
+#else
     // SPI command fail and oscillator start error flag indicate incorrectly set oscillator
     if((state == RADIOLIB_ERR_SPI_CMD_FAILED) && (errors & RADIOLIB_SX126X_XOSC_START_ERR)) {
       // typically users with XTAL devices will try to call the default begin method
@@ -1455,6 +1470,7 @@ int16_t SX126x::modSetup(uint8_t modem) {
 
       state = config(modem);
     }
+#endif
   }
   RADIOLIB_ASSERT(state);
 

@@ -1,8 +1,50 @@
-Baza https://github.com/meshcore-dev/MeshCore
-Commit 0ec908371c9e3e6c9244edff323990cfcf794a88, repeater v1.19.0
-Zmiany w variants/sq6rt i domyślne AF=9 w examples/simple_repeater/MyMesh.cpp.
-RadioLib 7.8.1. Arduino-ESP32 2.0.17. PlatformIO espressif32 6.11.0.
-https://github.com/espressif/arduino-esp32/tree/2.0.17
-Źródła wymaganych bibliotek projektu są lokalnie w lib. Pominięto testy i dokumentację.
-Zmieniono deklaracje zależności CayenneLPP oraz RTClib w celu lokalnej kompilacji.
-W katalogu source uruchom python3 makepanel.py po zmianach panel.html, następnie pio run -e SQ6RT_C3_E22P. Użyto Arduino-ESP32 2.0.17, PlatformIO espressif32 6.11.0 z LTO, NimBLE-Arduino i TBPubSubClient. Obraz aplikacji to .pio/build/SQ6RT_C3_E22P/firmware.bin. Sprawdź rzeczywisty rozmiar do 1310720 B oraz SHA-256. Wariant do aktualizacji istniejącego węzła, wymaga systemu SPIFFS z tożsamością. Przed kompilacja uruchom python3 generate-access.py (tworzy prywatny klucz startowy, ignorowany przez Git). Wersja v6.2 niezweryfikowana na sprzecie; RF zglaszal blad -707.
+SolarMesh 6.6-rc6 / SQ6RT_C3_E22P
+
+Baza https://github.com/TomekR1/solarmesh, commit 1a2928dedbfc13ab776fc3492eff9134a782cd65.
+MeshCore repeater 1.19.0, Arduino-ESP32 2.0.17, RadioLib 7.8.1, espressif32 6.11.0.
+Weryfikacja w Linux x86_64, Python 3, PlatformIO Core 6.2.0.
+W rozpakowanych źródłach uruchom kolejno
+
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install platformio==6.2.0 zopfli==0.2.3.post1 paho-mqtt==2.1.0
+python makepanel.py
+pio run -e SQ6RT_C3_E22P
+python prepare.py
+python flash_usb.py --check
+
+prepare.py tworzy firmware/ z aplikacją i wzorcową tablicą do porównania.
+Access.h jest zbędny. Istniejące dane pozostają w NVS. Gdy brak klucza
+serwisu, firmware generuje go lokalnie. Instalacja wymaga istniejącej
+tożsamości w SPIFFS. Nie używaj pełnego zapisu pio upload na swoim węźle.
+Różne kompilacje mogą mieć inne sumy kontrolne.
+
+Wszystkie testy bez płytki po przygotowaniu firmware
+
+bash tests/check.sh
+
+Poszczególne testy
+
+g++ -std=c++11 -I variants/sq6rt tests/energy.cpp -o /tmp/solar-energy-test
+/tmp/solar-energy-test
+python tests/archive.py
+python tests/mqtt.py
+python tests/adverts.py
+python tests/radio.py
+python tests/profile.py
+python tests/mesh.py
+python tests/services.py
+python tests/roof.py
+python tests/ota.py
+python tests/test_usb.py
+node tests/panel.cjs firmware/SolarMesh-6.6-rc6-app.bin
+node tests/statistics.cjs
+node tests/features.cjs
+
+Test OTA wymaga g++ i nagłówków OpenSSL. Test panelu wymaga Playwright
+dla Node i Chromium. Zmienna CHROMIUM wskazuje plik przeglądarki.
+
+Do testów archiwum użyj Pythona 3.9+ z danymi strefy Europe/Warsaw.
+Paho działa na komputerze. Test MQTT używa lokalnego portu losowego.
+Zopfli kompresuje HTML do gzip przed kompilacją. Brak tej biblioteki
+powoduje użycie standardowego gzip i zmianę wielkości obrazu.

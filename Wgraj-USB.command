@@ -1,29 +1,30 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-ROOT="$PWD"
-if command -v pio >/dev/null 2>&1; then
-  PIO="$(command -v pio)"
-elif [ -x "$HOME/.platformio/penv/bin/pio" ]; then
-  PIO="$HOME/.platformio/penv/bin/pio"
-else
-  PIO="$(find "$HOME/Documents/Codex/2026-12-14/new-chat" -type f -path '*/bin/pio' -print -quit 2>/dev/null || true)"
-fi
-if [ -z "${PIO:-}" ]; then
-  echo 'Nie znaleziono PlatformIO. Nie zapisano niczego w ESP32.'; exit 1
-fi
-PY="$(dirname "$PIO")/python"
-if [ ! -x "$PY" ]; then PY="$(command -v python3)"; fi
+unset ESPTOOL_PATH
 CORE="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}"
-export ESPTOOL_PATH="$CORE/packages/tool-esptoolpy/esptool.py"
-if [ ! -f "$ESPTOOL_PATH" ]; then
-  export ESPTOOL_PATH="$(find "$CORE/packages" -path '*/tool-esptoolpy*/esptool.py' -type f -print -quit 2>/dev/null || true)"
+for PY in "$CORE/penv/bin/python" "$(command -v python3 || true)" "$PWD/.venv/bin/python"; do
+  [ -x "$PY" ] || continue
+  if [ "$#" -eq 1 ] && [ "$1" = "--check" ]; then
+    exec "$PY" flash_usb.py --check
+  fi
+  if "$PY" -m esptool version >/dev/null 2>&1; then
+    exec "$PY" flash_usb.py "$@"
+  fi
+  for tool in "$CORE"/packages/tool-esptoolpy*/esptool.py; do
+    if [ -f "$tool" ] && "$PY" "$tool" version >/dev/null 2>&1; then
+      export ESPTOOL_PATH="$tool"
+      exec "$PY" flash_usb.py "$@"
+    fi
+  done
+done
+if command -v esptool >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 && python3 -c 'import serial' 2>/dev/null; then
+  export ESPTOOL_PATH="$(command -v esptool)"
+  if python3 "$ESPTOOL_PATH" version >/dev/null 2>&1; then exec python3 flash_usb.py "$@"; fi
 fi
-printf '\nKompilacja Solar v6.2 (USB)\n'
-"$PY" generate-access.py
-"$PY" makepanel.py
-"$PIO" run -e SQ6RT_C3_E22P
-if [ ! -f "$ESPTOOL_PATH" ]; then
-  export ESPTOOL_PATH="$CORE/packages/tool-esptoolpy/esptool.py"
-fi
-"$PY" flash_usb.py
+echo 'Brak działającego esptool. Zainstalować esptool 4.8.1 w lokalnym katalogu .venv? [tak/N]'
+read -r answer
+[ "$answer" = tak ] || exit 1
+python3 -m venv .venv
+.venv/bin/python -m pip install 'esptool==4.8.1'
+exec .venv/bin/python flash_usb.py "$@"
