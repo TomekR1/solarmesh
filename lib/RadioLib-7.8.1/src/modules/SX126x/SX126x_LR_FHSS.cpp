@@ -74,11 +74,11 @@ int16_t SX126x::buildLRFHSSPacket(const uint8_t* in, size_t in_len, uint8_t* out
   RadioLibCRCInstance.poly = 0x755B;
   RadioLibCRCInstance.init = 0xFFFF;
   RadioLibCRCInstance.out = 0x0000;
-  uint16_t crc17 = RadioLibCRCInstance.checksum(out, in_len);
+  uint16_t crc18 = RadioLibCRCInstance.checksum(out, in_len);
 
   // add payload CRC
-  out[in_len] = (crc17 >> 8) & 0xFF;
-  out[in_len + 1] = crc17 & 0xFF;
+  out[in_len] = (crc18 >> 8) & 0xFF;
+  out[in_len + 1] = crc18 & 0xFF;
   out[in_len + 2] = 0;
 
   // encode the payload with CRC using convolutional coding with 1/3 rate into a temporary buffer

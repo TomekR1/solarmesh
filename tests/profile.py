@@ -10,6 +10,7 @@ body=r'''
 #include <cstdint>
 #include <cstring>
 #define SQ6RT_SERVICE
+int8_t roofTxLimit(int8_t x){return x>19?19:x;}
 struct PacketMillis {uint32_t preambleMillis,payloadMillis;};
 struct CustomSX1262{
  int calls=0,bad=0,status=0x50;
@@ -19,7 +20,7 @@ struct CustomSX1262{
  int setBandwidth(float){return check();}
  int setCodingRate(uint8_t){return check();}
  int setPreambleLength(uint16_t){return check();}
- int setOutputPower(int8_t){return check();}
+ int power=0;int setOutputPower(int8_t p){power=p;return check();}
  int setRxBoostedGainMode(bool){return check();}
  void setPreambleMillis(uint32_t){}
  void setMaxPayloadMillis(uint32_t){}
@@ -49,6 +50,7 @@ int main(){
    assert(radio_driver.configureBoot(869.618f,62.5f,8,8,0,true)==(i?-707:0));
    assert(radio.calls==(i?i:7));
  }
+ radio.bad=0;assert(!radio_driver.configureBoot(869.618f,62.5f,8,8,22,true)&&radio.power==19);
  radio.status=0;tick(2);assert(!reason);
  radio.status=0x50;tick(1);radio.status=0;
  pins[0]=true;tick(5);assert(!reason);

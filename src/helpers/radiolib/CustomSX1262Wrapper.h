@@ -8,6 +8,10 @@
 #define USE_SX1262
 #endif
 
+#ifdef SQ6RT_SERVICE
+int8_t roofTxLimit(int8_t dbm);   // every path to the transmitter goes through the limit
+#endif
+
 class CustomSX1262Wrapper : public RadioLibWrapper {
 public:
   CustomSX1262Wrapper(CustomSX1262& radio, mesh::MainBoard& board) : RadioLibWrapper(radio, board) { }
@@ -16,7 +20,7 @@ public:
   bool applyDrive(int8_t dbm) {
     if (!isInRecvMode() || isReceivingPacket() || digitalRead(P_LORA_DIO_1)) return false;
     idle();
-    return static_cast<CustomSX1262*>(_radio)->setOutputPower(dbm)==RADIOLIB_ERR_NONE;
+    return static_cast<CustomSX1262*>(_radio)->setOutputPower(roofTxLimit(dbm))==RADIOLIB_ERR_NONE;
   }
 #endif
   // Report the first failed setting instead of confirming RX on a partial profile.
@@ -41,7 +45,7 @@ public:
   int16_t configureBoot(float freq,float bw,uint8_t sf,uint8_t cr,int8_t power,bool boosted) {
     auto* chip=static_cast<CustomSX1262*>(_radio);
     int16_t rc=configureProfile(freq,bw,sf,cr);
-    if (!rc) rc=chip->setOutputPower(power);
+    if (!rc) rc=chip->setOutputPower(roofTxLimit(power));
     if (!rc) rc=chip->setRxBoostedGainMode(boosted);
     return rc;
   }

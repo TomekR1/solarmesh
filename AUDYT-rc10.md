@@ -98,3 +98,7 @@ Pomiar 2026-12-16: INA3221 ginie w sekundzie nadawania, zegar procesora cofa si�
 - `INA LOST` i `CLOCK STEP` podają czas od ostatniego nadawania. Zegar główny jest porównywany z osobnym licznikiem RTC.
 - `STAT` co 10 minut: RSSI, pamięć, najniższe 5 V i szczyt prądu, akumulator, temperatura układu, liczniki.
 - Najwyżej 60 zwykłych wpisów na godzinę, zapis tylko między pakietami.
+
+## Dodatek rc18 · granica mocy działa od startu
+
+Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 ich nie ograniczała: przy starcie i z suwaka panelu moc była ustawiana z pominięciem granicy, więc zapis pokazywał 0 dBm. Teraz każda droga do nadajnika przechodzi przez granicę.
