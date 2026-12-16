@@ -161,6 +161,7 @@ struct Peer {
   int32_t lat,lon;
 };
 Peer peers[50];
+struct Journal {unsigned next; char rows[12][48];} journal;
 #include "FlightLog.h"
 #include <soc/rtc.h>
 FlightLog flight;
@@ -173,7 +174,6 @@ bool txEver;
 std::atomic<unsigned> wifiDrops{0};
 std::atomic<int> wifiReason{0};
 float low5,high5;
-struct Journal {unsigned next; char rows[12][48];} journal;
 // 1 W next to the C3 can stop it or set its clock back. Power in use while a
 // packet is on air, kept over a reset. Every such hit takes 3 dB, down to 10.
 RTC_NOINIT_ATTR uint32_t onAir;
