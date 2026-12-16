@@ -9,6 +9,7 @@
 #include <Preferences.h>
 #include <esp_ota_ops.h>
 #include <esp_err.h>
+#include <esp_wifi.h>
 #include <mbedtls/sha256.h>
 #include "../../examples/simple_repeater/MyMesh.h"
 #include "Panel.h"
@@ -73,9 +74,21 @@ bool bootWindow;         // short Wi-Fi session after every start
 bool viaWifi;            // this image was installed over the home network
 bool netChanged, netSpare;
 uint8_t netSlot;         // 0 = chosen network, 1 = previous one
-constexpr uint32_t bootWindowMs=600000, faultRestartMs=1800000, idleRejoinMs=21600000;
+constexpr uint32_t bootWindowMs=600000, faultRestartMs=1800000, idleRejoinMs=3600000;
 uint32_t sessionLimit(Mode mode) {
   return fault ? 0 : bootWindow ? bootWindowMs : serviceWindow(mode);
+}
+// Small C3 boards have a poorly matched antenna, worse with a wire on GPIO21
+// beside it. Full power then breaks the link, so start at 8.5 dBm and try more
+// only while the router does not answer. Unit: 0.25 dBm.
+constexpr int8_t wifiLevels[]={34,52,72};
+constexpr uint32_t wifiLevelMs=14000;
+uint8_t wifiLevel=0;
+uint32_t levelAt;
+void wifiPower() {
+  int8_t now=0;
+  if (esp_wifi_get_max_tx_power(&now)==ESP_OK && now!=wifiLevels[wifiLevel])
+    esp_wifi_set_max_tx_power(wifiLevels[wifiLevel]);
 }
 // Bind the HTTP server only after the interface has acquired an address.
 uint32_t webIP = 0;
@@ -102,7 +115,14 @@ void panelRequest() {
   lastHttp=millis();
   stalledRetry=false;
   afterOta=retryWifi=false;
+  if (current==Wifi) {awakeSince=lastHttp;awakeWindow=true;}
   if (bootWindow) {bootWindow=false;started=millis();}
+}
+// The time limit must not cut off somebody who is working with the panel.
+// A forgotten open tab gets at most one extra hour.
+bool panelBusy() {
+  return panelSeen && webIP && millis()-lastHttp<120000u &&
+         millis()-started<sessionLimit(current)+3600000u;
 }
 bool staleWifi() {
   return current==Wifi && requested==Wifi && webIP && !cooling &&
@@ -207,7 +227,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc12|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc13|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -281,10 +301,10 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc12%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc13%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
-    (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0);
+    (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
 }
 
 class Incoming : public NimBLECharacteristicCallbacks {
@@ -671,7 +691,7 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc12 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc13 %s",radioInfo());return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}
   if (!strcmp(cmd,"status")) {
@@ -780,7 +800,7 @@ void serviceLoop() {
     return;
   }
   if (ota.active() && millis()-ota.last>otaIdleMs) {Serial.println("OTA idle timeout");ota.clear();}
-  if (!ota.active() && sessionLimit(current) && millis()-started>=sessionLimit(current)) requested=Off;
+  if (!ota.active() && sessionLimit(current) && millis()-started>=sessionLimit(current) && !panelBusy()) requested=Off;
   if (ota.active() && current!=requested) requested=current;
   if (cooling && millis()-recoveredAt>=60000u) cooling=false;
   // Only an automatic fallback after loss of a configured router is temporary.
@@ -807,7 +827,7 @@ void serviceLoop() {
     return;
   }
   // An association can look healthy while the router no longer forwards it.
-  if (current==Wifi && webIP && millis()-linkAt>=idleRejoinMs && staleWifi()) {
+  if (current==Wifi && webIP && millis()-linkAt>=idleRejoinMs && millis()-lastHttp>=idleRejoinMs && staleWifi()) {
     linkAt=millis();
     retryWifi=true;
   }
@@ -853,11 +873,12 @@ void serviceLoop() {
       if(ok) {
         WiFi.setSleep(true);
         WiFi.setAutoReconnect(true);
+        wifiLevel=0;levelAt=millis();wifiPower();
         if(!station() || !WiFi.isConnected()) WiFi.begin(config.ssid,config.password);
       }
     } else if (wantAP) {
       ok=WiFi.mode(WIFI_AP);
-      if(ok) {WiFi.setSleep(false);ok=WiFi.softAP("SQ6RT-Solar",apKey.c_str());}
+      if(ok) {WiFi.setSleep(false);wifiLevel=0;ok=WiFi.softAP("SQ6RT-Solar",apKey.c_str());wifiPower();}
     } else if (WiFi.getMode()!=WIFI_OFF) {
       ok=WiFi.mode(WIFI_OFF);
     }
@@ -912,6 +933,13 @@ void serviceLoop() {
     const bool online=ip!=0;
     if (wasOnline && !online) ++wifiLosses;
     wasOnline=online;
+    if (current!=Off && current!=Bluetooth) {
+      if (online) levelAt=millis();
+      else if (station() && millis()-levelAt>=wifiLevelMs) {
+        levelAt=millis();wifiLevel=(wifiLevel+1)%3;
+      }
+      wifiPower();
+    }
     if (online) faultAt=millis();
     else if (current==Wifi && !ota.active() && !netSlot && netSpare && millis()-faultAt>=wifiGraceMs) {
       // Chosen network is absent or refuses the password: try the previous one.

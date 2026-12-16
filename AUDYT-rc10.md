@@ -57,3 +57,12 @@ starszych wersjach, i zaczyna zapis od nowa, jeśli stacja się zrestartowała. 
 - Brak napięcia akumulatora nie ukrywa już pomiarów panelu i wyjścia 5 V.
 - Utrata i powrót pomiaru są w zdarzeniach (`INA lost`, `INA back s`).
 - Programowy reset nie pomoże, gdy układ zatrzaśnie się elektrycznie. Wtedy potrzebne jest odcięcie jego zasilania.
+
+## Dodatek rc13 · łącze Wi-Fi
+
+- Moc nadawania Wi-Fi zaczyna się od 8,5 dBm. Wyższa (13, potem 18 dBm) jest próbowana tylko bez połączenia z routerem.
+  Wcześniej pracowała pełna moc, przy której płytki C3 SuperMini bywają niestabilne. `svc status` podaje `wtx`.
+- Oszczędzanie energii Wi-Fi jest wyłączone przez cały czas pracy z panelem i 90 s dłużej.
+- Limit czasu Wi-Fi nie rozłącza osoby pracującej w panelu (najwyżej godzina dłużej).
+- Bezczynne połączenie jest odnawiane co godzinę, wcześniej co 6 h.
+- `SolarMesh-rc13-USB.command` wgrywa samą aplikację przez USB, po pełnej kopii pamięci.

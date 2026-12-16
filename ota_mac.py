@@ -18,7 +18,7 @@ with warnings.catch_warnings():
 SHA = ''
 IMAGE = b''
 STEP = 1536
-VERSION = '6.6-rc12'
+VERSION = '6.6-rc13'
 
 class Stop(Exception):
     pass
@@ -41,7 +41,7 @@ def check_image(data, sha):
             data[0]!=233 or data[12:14]!=bytes([5,0]) or data[32:36]!=bytes.fromhex('3254cdab')
             or data[23]!=1 or hashlib.sha256(data[:-32]).digest()!=data[-32:]
             or b'SQ6RT Solar' not in data or b'E22P OK' not in data or VERSION.encode() not in data):
-        raise Stop('Błędny plik lub suma kontrolna aplikacji rc12.')
+        raise Stop('Błędny plik lub suma kontrolna aplikacji rc13.')
     return data[176:208].hex()
 
 def pack(src, dst):
@@ -53,7 +53,7 @@ def pack(src, dst):
     script=script.replace("IMAGE = b''",'IMAGE = b"""\n'+payload+'"""',1)
     Path(dst).write_text(script)
     Path(dst).chmod(0o755)
-    print('rc12 SHA-256',sha)
+    print('rc13 SHA-256',sha)
 
 def retry(label, call):
     until=time.monotonic()+150
@@ -200,9 +200,9 @@ def verify(roof,old,elf):
                 if b.slot==old.slot or b.elf!=elf or b.version!=VERSION:
                     raise Stop('Uruchomił się inny obraz lub poprzednia partycja. Sprawdź stan dachu.')
                 if b.state=='fault':
-                    raise Stop('rc12 wystartował, ale stacja zgłasza błąd radia.')
+                    raise Stop('rc13 wystartował, ale stacja zgłasza błąd radia.')
                 if b.state=='ready':
-                    print('Gotowe. Potwierdzono rc12, nową partycję i gotowość radia.')
+                    print('Gotowe. Potwierdzono rc13, nową partycję i gotowość radia.')
                     return
         except Lost:
             pass
@@ -240,7 +240,7 @@ def connectivity(roof,wait=300):
 def run():
     data=zlib.decompress(base64.b64decode(IMAGE))
     elf=check_image(data,SHA)
-    print('SolarMesh rc12 · SQ6RT C3 E22P · przez Wi-Fi\nZamknij karty panelu na czas aktualizacji. Użyj zaufanej sieci lokalnej.')
+    print('SolarMesh rc13 · SQ6RT C3 E22P · przez Wi-Fi\nZamknij karty panelu na czas aktualizacji. Użyj zaufanej sieci lokalnej.')
     ip=ipaddress.IPv4Address(input('Adres IP z svc status [192.168.0.111] → ').strip() or '192.168.0.111')
     if not any(ip in ipaddress.ip_network(n) for n in ('192.168.0.0/16','10.0.0.0/8','172.16.0.0/12')):
         raise Stop('Wymagany jest lokalny adres IPv4 stacji.')
@@ -253,12 +253,12 @@ def run():
     old=retry('Odczyt wersji',roof.boot)
     print('Na stacji',old.version,'·',old.state)
     if old.elf==elf:
-        print('rc12 jest już uruchomiony. Bez ponownego zapisu.' if old.state=='ready' else 'Obraz rc12 działa, ale radio nie potwierdziło gotowości. Sprawdź stan stacji.')
+        print('rc13 jest już uruchomiony. Bez ponownego zapisu.' if old.state=='ready' else 'Obraz rc13 działa, ale radio nie potwierdziło gotowości. Sprawdź stan stacji.')
         return
     if old.state!='ready' or not re.match(r'6\.6-rc\d',old.version):
         raise Stop('Nie rozpoczęto zapisu. Sprawdź gotowość i wersję stacji.')
     print('Obraz',VERSION,'· SHA-256',SHA)
-    if input('Wgrać rc12 na '+str(ip)+' i uruchomić stację ponownie? Wpisz TAK → ').strip()!='TAK':
+    if input('Wgrać rc13 na '+str(ip)+' i uruchomić stację ponownie? Wpisz TAK → ').strip()!='TAK':
         print('Anulowano przed zapisem.')
         return
     roof.started=old.nonce

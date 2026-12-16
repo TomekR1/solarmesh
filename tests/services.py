@@ -54,6 +54,9 @@ struct {
  bool softAP(const char*,const char*){return apOK;}
  void begin(const char* s,const char*){joined=*s;}
 }WiFi;
+constexpr int ESP_OK=0;int8_t txNow=80;
+int esp_wifi_get_max_tx_power(int8_t *p){*p=txNow;return 0;}
+int esp_wifi_set_max_tx_power(int8_t p){txNow=p;return 0;}
 struct Preferences {
  bool begin(const char*,bool=false){return nvs;}
  bool isKey(const char*){return saved;}
@@ -138,7 +141,7 @@ int main(){
  t=0xfffe0000u;request(Wifi);WiFi.ip=42;tick(1000);
  tick(899000);assert(serviceActive()&&webIP==42);tick(2698000);assert(serviceActive());tick(1000);assert(!serviceActive()&&!webIP);
  policy=9;resumeAfterUpdate();assert(requested==Wifi);tick(1000);WiFi.ip=42;tick(300);
- tick(7200000);assert(station()&&webIP==42);
+ for(int i=0;i<40;i++){panelRequest();tick(180000);}assert(station()&&webIP==42);
  for(unsigned mins:{5,15,30,60}){
    wifiPolicy=mins==5?0:mins==15?1:mins==30?2:3;
    tick(1000);request(Wifi);WiFi.ip=42;tick(mins*60000-1500);assert(station());
@@ -163,7 +166,7 @@ int main(){
  tick(30001);requestWifi("wifi",reply);tick(1);assert(recoveries==1&&!retryWifi);
  tick(120000);assert(recoveries==1&&station()&&WiFi.sleep);
  ota.armed=true;ota.last=t;tick(1);assert(!WiFi.sleep);
- tick(44000);panelRequest();tick(44000);assert(!WiFi.sleep&&ota.active()&&!WiFi.rejoins);ota.clear();tick(2);assert(WiFi.sleep);
+ tick(44000);panelRequest();tick(44000);assert(!WiFi.sleep&&ota.active()&&!WiFi.rejoins);ota.clear();tick(2);assert(!WiFi.sleep);tick(46001);assert(WiFi.sleep);
  puts("PASS STA awake during OTA, 90 s service window and sleep restored"); // only one automatic retry
  panelRequest();requestWifi("wifi",reply);tick(10);assert(recoveries==1&&retryWifi);panelRequest();assert(!retryWifi);
  tick(30000);requestWifi("wifi",reply);assert(!strcmp(reply,"OK reconnect"));
@@ -245,8 +248,8 @@ int main(){
  WiFi.ip=163;tick(300);assert(webIP==163);spareSSID=false;
  puts("PASS new network, fallback to the previous one, then own AP, then back to the chosen network");
  unsigned rejoin=recoveries;tick(61000);
- int waited=61;for(;recoveries==rejoin;waited++){assert(waited<21700);tick(1000);}assert(waited>21500);tick(1000);tick(1);assert(station());WiFi.ip=164;tick(300);assert(webIP==164);
- puts("PASS idle association renewed every 6 h");
+ int waited=61;for(;recoveries==rejoin;waited++){assert(waited<3700);tick(1000);}assert(waited>3500);tick(1000);tick(1);assert(station());WiFi.ip=164;tick(300);assert(webIP==164);
+ puts("PASS idle association renewed every 1 h");
  requested=Off;tick(1000);assert(current==Off);tick(1);tick(599000);assert(requested==Off);tick(1001);tick(1);assert(requested==Wifi);
  tick(1000);requestWifi("off",reply);tick(1000);for(int i=0;i<2000;i++)tick(1000);assert(requested==Off&&current==Off);
  puts("PASS always-on policy returns after a driver failure and respects svc off");
@@ -266,6 +269,16 @@ int main(){
  saved=1;pending=true;resumeAfterUpdate();tick(1000);assert(!wifiProven());WiFi.ip=0;tick(46000);tick(800);tick(1);assert(accessPoint()&&webIP&&!wifiProven());
  requestWifi("wifi",reply);tick(1000);WiFi.ip=168;tick(300);assert(wifiProven());pending=false;viaWifi=false;request(Off);
  puts("PASS 10 min session after every start, skipped after brown-out, OTA proof needs the home network and not the own AP");
+ policy=wifiPolicy=2;requestWifi("wifi",reply);WiFi.ip=0;tick(1000);tick(1);assert(station()&&txNow==34);
+ tick(14000);tick(250);assert(txNow==52);tick(14000);tick(250);assert(txNow==72);
+ WiFi.ip=170;tick(300);assert(webIP==170);for(int i=0;i<100;i++)tick(1000);assert(txNow==72);
+ txNow=80;tick(300);assert(txNow==72);
+ puts("PASS Wi-Fi starts at 8.5 dBm, steps up only without a router, level kept while connected");
+ requestWifi("wifi",reply);for(int i=0;i<1900;i++){if(i%5==0)panelRequest();tick(1000);}assert(station()&&webIP&&!WiFi.sleep);
+ for(int i=0;i<130;i++)tick(1000);assert(!serviceActive());
+ requestWifi("wifi",reply);tick(1000);WiFi.ip=171;tick(300);
+ int secs=0;for(;station()&&secs<9000;secs++){panelRequest();tick(1000);}assert(secs>5300&&secs<5500);tick(1000);request(Off);
+ puts("PASS open panel is not cut off by the time limit, closed 2 min after the last request, one extra hour at most");
  t=0xffffff00u;rebootAt=(t+4000)|1;tick(3900);assert(!restarts);tick(102);assert(restarts==1);
  puts("PASS: 5,15,30,60 min, always, autostart, OTA at timeout, 10000 BOTH/AP/OFF cycles, 4 link checks per 1000 ms, BLE failure & queue, WiFi loss, recovery, DHCP, AP failure, NVS, rescue, OTA resume, timeout, rollover and reboot");
 }
