@@ -3,6 +3,7 @@ void serviceLoop();
 bool serviceActive();
 bool serviceUSB(const char *cmd, char *reply);
 bool serviceAdmin(const char *cmd, char *reply);
+void roofMark(const char *place);
 void serviceEvent(const char *kind, int bytes, float rssi, float snr);
 bool serviceAccess(const char *cmd, char *reply);
 void serviceFault(const char *reason);

@@ -66,3 +66,14 @@ starszych wersjach, i zaczyna zapis od nowa, jeśli stacja się zrestartowała. 
 - Limit czasu Wi-Fi nie rozłącza osoby pracującej w panelu (najwyżej godzina dłużej).
 - Bezczynne połączenie jest odnawiane co godzinę, wcześniej co 6 h.
 - `SolarMesh-rc13-USB.command` wgrywa samą aplikację przez USB, po pełnej kopii pamięci.
+
+## Dodatek rc14 · restarty i rwanie panelu
+
+Pomiar na stacji 2026-12-16: RSSI −86 dBm, 4 restarty watchdoga w dzienniku, odpowiedzi 35/35, mediana 364 ms, co kilka prób około 6 s.
+
+- Odpowiedzi HTTP idą w tle (`WebOut.h`). Wcześniej `WiFiClient::write` mógł zatrzymać całą pętlę razem z LoRa, aż do watchdoga po 60 s.
+- Panel czeka 13–16 s zamiast 3,5–6,5 s i ogłasza utratę połączenia dopiero po 30 s bez danych.
+- Po połączeniu stacja mierzy straty pingów do routera przy 8, 13 i 18 dBm i wybiera moc. `svc link` pokazuje wynik.
+- Router, który przestał odpowiadać, wywołuje ponowne połączenie po około 3 minutach.
+- Po restarcie watchdoga dziennik podaje miejsce zatrzymania (`stop ...`).
+- Ochrona przed błędnym restartem `RX silent` w pierwszych 6 godzinach pracy.

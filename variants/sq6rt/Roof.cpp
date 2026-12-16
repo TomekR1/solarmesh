@@ -68,6 +68,8 @@ void publisher(void*) {
 void measure();
 void loadMeter();
 RTC_NOINIT_ATTR uint32_t retry;
+// Last place the main loop passed, kept over a watchdog restart.
+RTC_NOINIT_ATTR char place[12];
 constexpr uint32_t retryMagic=0x5a6e1101;
 bool ready,pending,online,checkedRx;
 uint32_t relayed,attempts,acks,waiting,probeStart,rtt;
@@ -175,6 +177,7 @@ void rollback() {
   }
 }
 }
+void roofMark(const char *text) {strncpy(place,text,sizeof(place)-1);}
 void roofBoot() {
   sntp_set_time_sync_notification_cb([](timeval*){ synced=true; });
   esp_task_wdt_init(60,true);
@@ -182,7 +185,15 @@ void roofBoot() {
   esp_ota_img_states_t state;
   pending=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY;
   if (esp_reset_reason()==ESP_RST_POWERON) retry=0;
-  record("boot",esp_reset_reason());
+  const int why=esp_reset_reason();
+  record("boot",why);
+  if (why==ESP_RST_TASK_WDT || why==ESP_RST_INT_WDT || why==ESP_RST_WDT || why==ESP_RST_PANIC) {
+    place[sizeof(place)-1]=0;
+    char text[24]="stop ";
+    for (int i=0;place[i];i++) {const char c=place[i];text[5+i]=c>32 && c<127 && c!='|' ? c : '?';text[6+i]=0;}
+    record(text,why);
+  }
+  place[0]=0;
   // Power loss resets the clock to 2024. Other nodes then drop our adverts as
   // replays until NTP answers. Continue from the last hour kept in flash.
   Preferences store;
@@ -225,7 +236,7 @@ static void upkeep() {
   if (millis()-checked<60000 || roofUploading()) return;
   checked=millis();
   // Nothing received for 6 h although this start did hear other stations.
-  if (seenRx && millis()-lastRxMs>=21600000u) roofRestart("RX silent h",6);
+  if (seenRx && millis()>=21600000u && int32_t(millis()-lastRxMs)>=21600000) roofRestart("RX silent h",6);
   low=ESP.getMaxAllocHeap()<9000 ? low+1 : 0;
   if (low>=10) roofRestart("Heap",ESP.getFreeHeap());
   if (!checkedRx || pending || (saved && millis()-saved<3600000) ||

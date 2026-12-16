@@ -14,6 +14,8 @@
 #include "../../examples/simple_repeater/MyMesh.h"
 #include "Panel.h"
 #include "SolarName.h"
+#include "WebOut.h"
+#include "LinkProbe.h"
 #include <mbedtls/base64.h>
 
 extern MyMesh the_mesh;
@@ -31,16 +33,27 @@ uint32_t serviceWindow(Mode mode){
 Mode current = Off, requested = Off;
 uint32_t started, rebootAt, modeAfterPost;
 class SolarServer : public WebServer {
+  WebOut<WiFiClient> out;
+ protected:
+  size_t queue(const char *b,size_t n,bool constant) {
+    return out.add(_currentClient,(const uint8_t*)b,n,constant,millis()) ? n : 0;
+  }
+  size_t _currentClientWrite(const char *b,size_t n) override {return queue(b,n,false);}
+  size_t _currentClientWrite_P(PGM_P b,size_t n) override {return queue(b,n,true);}
  public:
   SolarServer(): WebServer(80) {}
   // Speculative browser sockets otherwise hold the single HTTP worker for 5 s.
   void handleClient() {
+    out.pump(millis());
+    if (out.full()) return;
     if (_currentStatus==HC_WAIT_READ && millis()-_statusChange>=1500u &&
         !_currentClient.available()) {
       _currentClient.stop();
       _currentStatus=HC_NONE;
     }
     WebServer::handleClient();
+    out.finish();
+    out.pump(millis());
   }
   bool listening() { return bool(_server); }
   // WebServer keeps one nonce for everybody and replaces it on every 401. A
@@ -61,9 +74,10 @@ class SolarServer : public WebServer {
       "\", opaque=\""+_sopaque+(stale?"\", stale=true":"\""));
     send(401,"text/plain","Zaloguj sie");
   }
-  void shutdown() { _currentClient.stop(); stop(); }
+  void shutdown() { out.drop(); _currentClient.stop(); stop(); }
 };
 SolarServer web;
+LinkProbe probe;
 SolarName solar;
 const char *fault = nullptr;
 uint32_t faultAt;
@@ -83,8 +97,14 @@ uint32_t sessionLimit(Mode mode) {
 // only while the router does not answer. Unit: 0.25 dBm.
 constexpr int8_t wifiLevels[]={34,52,72};
 constexpr uint32_t wifiLevelMs=14000;
-uint8_t wifiLevel=0;
+uint8_t wifiLevel=0,wifiBest=0,badLevels=0;
 uint32_t levelAt;
+// After each connection: 12 pings to the router at every power level, keep the
+// one with the fewest losses. Later 3 pings a minute while nobody uses the panel.
+int8_t score[3]={-1,-1,-1};
+bool tuneDue,tuning,pinging,routerAnswers;
+uint32_t probeAt;
+unsigned silent;
 void wifiPower() {
   int8_t now=0;
   if (esp_wifi_get_max_tx_power(&now)==ESP_OK && now!=wifiLevels[wifiLevel])
@@ -227,7 +247,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc13|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc14|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -293,6 +313,63 @@ struct FirmwareUpload {
   }
 } ota;
 
+bool nextLevel(int from) {
+  for (int i=from;i<3;i++) if (!(badLevels&(1u<<i))) {wifiLevel=i;probeAt=millis();return true;}
+  return false;
+}
+void tuned() {
+  int best=-1;
+  // More power only for a clear gain of two answers.
+  for (int i=0;i<3;i++) if (score[i]>=0 && (best<0 || score[i]>=score[best]+2)) best=i;
+  routerAnswers=best>=0 && score[best]>0;
+  // Router ignores pings: decide from its signal.
+  if (!routerAnswers) best=WiFi.RSSI()<-75 ? 1 : 0;
+  wifiLevel=wifiBest=best;
+  tuning=false;silent=0;
+}
+void linkCare(bool online) {
+  if (pinging) {
+    const int n=probe.result();
+    if (n<0) return;
+    pinging=false;
+    if (tuning && online) {
+      score[wifiLevel]=n;
+      if (!nextLevel(wifiLevel+1)) tuned();
+    } else if (!tuning && online) {
+      if (n) {routerAnswers=true;silent=0;}
+      else if (routerAnswers && ++silent>=3) {silent=0;retryWifi=true;}
+    }
+    return;
+  }
+  if (!online) {
+    // This level broke the link: do not try it again until the next start.
+    if (tuning) {
+      if (wifiLevel) badLevels|=1u<<wifiLevel;
+      tuning=false;tuneDue=true;wifiLevel=wifiBest;
+    }
+    return;
+  }
+  if (ota.active()) {if (tuning) tuned();return;}
+  if (tuneDue) {
+    tuneDue=false;tuning=true;
+    score[0]=score[1]=score[2]=-1;
+    nextLevel(0);
+  } else if (tuning) {
+    if (millis()-probeAt<1000) return;
+    if (probe.start(uint32_t(WiFi.gatewayIP()),12)) pinging=true;
+    else tuned();
+  } else if (millis()-probeAt>=60000 && millis()-lastHttp>=60000) {
+    probeAt=millis();
+    pinging=probe.start(uint32_t(WiFi.gatewayIP()),3);
+  }
+}
+void linkReport(char *reply) {
+  char part[3][8];
+  for (int i=0;i<3;i++) {if (score[i]<0) strcpy(part[i],"-");else snprintf(part[i],8,"%d/12",score[i]);}
+  snprintf(reply,150,"RSSI %d dBm | 8 dBm %s | 13 dBm %s | 18 dBm %s | TX %d dBm%s",
+    station()&&webIP?int(WiFi.RSSI()):0,part[0],part[1],part[2],wifiLevels[wifiLevel]/4,tuning?" (pomiar)":"");
+}
+
 void status(char *reply) {
   IPAddress ip(0,0,0,0);
   if (accessPoint()) ip=WiFi.softAPIP();
@@ -301,7 +378,7 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc13%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc14%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
@@ -409,6 +486,7 @@ bool allowed() {
     web.send(403); return false;
   }
   panelRequest();
+  roofMark(web.uri().c_str());
   web.sendHeader("Cache-Control","no-store");
   return true;
 }
@@ -691,7 +769,8 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc13 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc14 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"link")) {linkReport(reply);return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}
   if (!strcmp(cmd,"status")) {
@@ -873,12 +952,12 @@ void serviceLoop() {
       if(ok) {
         WiFi.setSleep(true);
         WiFi.setAutoReconnect(true);
-        wifiLevel=0;levelAt=millis();wifiPower();
+        wifiLevel=wifiBest;levelAt=millis();wifiPower();
         if(!station() || !WiFi.isConnected()) WiFi.begin(config.ssid,config.password);
       }
     } else if (wantAP) {
       ok=WiFi.mode(WIFI_AP);
-      if(ok) {WiFi.setSleep(false);wifiLevel=0;ok=WiFi.softAP("SQ6RT-Solar",apKey.c_str());wifiPower();}
+      if(ok) {WiFi.setSleep(false);wifiLevel=wifiBest;ok=WiFi.softAP("SQ6RT-Solar",apKey.c_str());wifiPower();}
     } else if (WiFi.getMode()!=WIFI_OFF) {
       ok=WiFi.mode(WIFI_OFF);
     }
@@ -938,6 +1017,7 @@ void serviceLoop() {
       else if (station() && millis()-levelAt>=wifiLevelMs) {
         levelAt=millis();wifiLevel=(wifiLevel+1)%3;
       }
+      if (current==Wifi) linkCare(online);
       wifiPower();
     }
     if (online) faultAt=millis();
@@ -967,6 +1047,7 @@ void serviceLoop() {
           bindFailed=0;
           webIP=ip;
           linkAt=millis();
+          tuneDue=current==Wifi;tuning=false;
           announceDue=true;
           panelSeen=false;
           lastHttp=millis();
@@ -981,7 +1062,9 @@ void serviceLoop() {
       announcedAt=millis();
       tcpip_try_callback(announceAddress,reinterpret_cast<void*>(uintptr_t(webIP)));
     }
+    roofMark("http");
     web.handleClient();
+    roofMark("wifi");
     solar.poll(webIP);  // Keep solar.local resolvable throughout OTA.
   }
   Request message;

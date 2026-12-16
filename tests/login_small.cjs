@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('assert');
     if(url.pathname==='/')return r.fulfill({body:require('child_process').execFileSync('node',['small.cjs']),contentType:'text/html'});
     if(r.request().method()==='POST')posts++;
     if(!logged){polls++;return r.fulfill({status,body:'Login'})}
-    const mock={'/boot':'6.6-rc13|b|'+'a'.repeat(64)+'|ready|69|17|','/data':'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX','/diag':Array(66).fill(0).join('|')};
+    const mock={'/boot':'6.6-rc14|b|'+'a'.repeat(64)+'|ready|69|17|','/data':'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX','/diag':Array(66).fill(0).join('|')};
     return r.fulfill({body:mock[url.pathname]||''});
    });
    await p.goto('http://solar.test/');

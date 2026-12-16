@@ -53,7 +53,15 @@ struct {
  uint32_t softAPIP(){return 44;}
  bool softAP(const char*,const char*){return apOK;}
  void begin(const char* s,const char*){joined=*s;}
+ int rssi=-60;int RSSI(){return rssi;}uint32_t gatewayIP(){return 1;}
 }WiFi;
+void roofMark(const char*){}
+extern int8_t txNow;
+// Replies out of 12 at 8, 13 and 18 dBm.
+struct {int at[3]={12,12,12};int last=-1;unsigned runs=0;
+ bool start(uint32_t ip,unsigned n){assert(ip==1);++runs;const int k=at[txNow==34?0:txNow==52?1:2];last=n==12?k:k>6?3:k>0;return true;}
+ int result(){return last;}
+}probe;
 constexpr int ESP_OK=0;int8_t txNow=80;
 int esp_wifi_get_max_tx_power(int8_t *p){*p=txNow;return 0;}
 int esp_wifi_set_max_tx_power(int8_t p){txNow=p;return 0;}
@@ -98,7 +106,7 @@ void localCommand(const char*,char*){}
 uint32_t bootNonce;
 bool resumeSet;
 void finishResume();
-'''+section('void removeResume()','bool allowed();')+section('void resumeAfterUpdate()','void serviceEvent(')+section('void stopBLE()', 'bool beginBLE()')+r'''
+'''+section('bool nextLevel(int from)','void status(char')+section('void removeResume()','bool allowed();')+section('void resumeAfterUpdate()','void serviceEvent(')+section('void stopBLE()', 'bool beginBLE()')+r'''
 bool beginBLE(){
  if(!inbox)return false;
  assert(!NimBLEDevice::active);NimBLEDevice::active=true;result=&out;++bleInits;return bleOK;
@@ -271,9 +279,24 @@ int main(){
  puts("PASS 10 min session after every start, skipped after brown-out, OTA proof needs the home network and not the own AP");
  policy=wifiPolicy=2;requestWifi("wifi",reply);WiFi.ip=0;tick(1000);tick(1);assert(station()&&txNow==34);
  tick(14000);tick(250);assert(txNow==52);tick(14000);tick(250);assert(txNow==72);
- WiFi.ip=170;tick(300);assert(webIP==170);for(int i=0;i<100;i++)tick(1000);assert(txNow==72);
+ probe.at[0]=5;probe.at[1]=9;probe.at[2]=12;
+ WiFi.ip=170;tick(300);assert(webIP==170);for(int i=0;i<40;i++)tick(500);assert(txNow==72&&!tuning&&score[0]==5&&score[2]==12);
  txNow=80;tick(300);assert(txNow==72);
- puts("PASS Wi-Fi starts at 8.5 dBm, steps up only without a router, level kept while connected");
+ auto retune=[&]{requestWifi("off",reply);tick(1000);requestWifi("wifi",reply);tick(1000);WiFi.ip=170;tick(300);for(int i=0;i<40;i++)tick(500);assert(!tuning);};
+ probe.at[1]=11;probe.at[2]=12;retune();assert(txNow==52);      // one answer more is no gain
+ probe.at[0]=probe.at[1]=probe.at[2]=12;retune();assert(txNow==34);
+ probe.at[0]=probe.at[1]=probe.at[2]=0;retune();assert(txNow==34&&!routerAnswers);
+ WiFi.rssi=-86;retune();assert(txNow==52&&!routerAnswers);
+ unsigned rec=recoveries;for(int i=0;i<900;i++)tick(1000);assert(recoveries==rec); // a router without ping is not a fault
+ probe.at[0]=probe.at[1]=probe.at[2]=12;retune();
+ // Full power breaks the link on this board: tried once, never again.
+ requestWifi("off",reply);tick(1000);requestWifi("wifi",reply);tick(1000);WiFi.ip=170;tick(300);
+ for(int i=0;i<40&&wifiLevel!=2;i++)tick(500);assert(wifiLevel==2);WiFi.ip=0;tick(300);tick(300);assert(badLevels==4&&txNow==34);
+ WiFi.ip=170;tick(300);for(int i=0;i<40;i++){tick(500);assert(wifiLevel!=2);}assert(!tuning&&txNow==34);
+ // Associated, but the router stopped answering.
+ tick(61000);probe.at[0]=0;rec=recoveries;for(int i=0;i<400&&recoveries==rec;i++)tick(1000);assert(recoveries==rec+1);
+ probe.at[0]=12;tick(1000);WiFi.ip=170;tick(300);assert(webIP==170);
+ puts("PASS Wi-Fi power by measured losses, harmful level skipped, silent router reconnects, router without ping tolerated");
  requestWifi("wifi",reply);for(int i=0;i<1900;i++){if(i%5==0)panelRequest();tick(1000);}assert(station()&&webIP&&!WiFi.sleep);
  for(int i=0;i<130;i++)tick(1000);assert(!serviceActive());
  requestWifi("wifi",reply);tick(1000);WiFi.ip=171;tick(300);

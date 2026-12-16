@@ -245,9 +245,13 @@ void loop() {
   }
 #endif
 
+#ifdef SQ6RT_SERVICE
+  roofMark("mesh");
+#endif
   the_mesh.loop();
   sensors.loop();
 #ifdef SQ6RT_SERVICE
+  roofMark("wifi");
   serviceLoop();
 #endif
 #ifdef DISPLAY_CLASS
