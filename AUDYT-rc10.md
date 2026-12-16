@@ -90,3 +90,11 @@ Pomiar 2026-12-16: INA3221 ginie w sekundzie nadawania, zegar procesora cofa si�
 - Podczas wgrywania OTA i próby nowego obrazu stacja tylko odbiera. Pakiety do wysłania są odrzucane. Po zatwierdzeniu wysyła ogłoszenie.
 - Reset albo cofnięcie zegara w trakcie nadawania obniża górną granicę mocy o 3 dB, najniżej do 10 dBm. Wpis w dzienniku: `TX reset` lub `TX clock`. `svc txmax` pokazuje granicę, `svc txmax 22` ją znosi.
 - Nowy obraz jest zatwierdzany bez próby nadawania. Ochronę przejmuje opisana wyżej granica mocy.
+
+## Dodatek rc17 · czarna skrzynka
+
+- `/spiffs/flight.a` i `flight.b`, razem 40–80 kB tekstu. Przetrwa restart i aktualizację. Panel: Dziennik → Pobierz log.
+- `BOOT` podaje przyczynę resetu, poprzedni czas pracy, czy stacja właśnie nadawała, z jaką mocą i gdzie był program.
+- `INA LOST` i `CLOCK STEP` podają czas od ostatniego nadawania. Zegar główny jest porównywany z osobnym licznikiem RTC.
+- `STAT` co 10 minut: RSSI, pamięć, najniższe 5 V i szczyt prądu, akumulator, temperatura układu, liczniki.
+- Najwyżej 60 zwykłych wpisów na godzinę, zapis tylko między pakietami.

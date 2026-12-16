@@ -5,13 +5,13 @@ cd "$(dirname "$0")/.."
 bad=0
 run(){ echo "== $*"; "$@" || { echo "FAILED: $*"; bad=1; }; }
 for t in services ota roles home roof meter txlimit radio mdns profile adverts mesh prefs network mqtt archive; do run python3 "tests/$t.py"; done
-for t in energy stations vault webout; do run g++ -std=c++11 -Ivariants/sq6rt "tests/$t.cpp" -o "/tmp/sq-$t" && run "/tmp/sq-$t"; done
-for t in relogin console roles login_small panel_small stations loss outage wifi features statistics; do run node "tests/$t.cjs"; done
-run python3 ota_mac.py --pack .pio/build/SQ6RT_C3_E22P/firmware.bin SolarMesh-rc16-OTA.command
-run python3 tests/mac_ota.py SolarMesh-rc16-OTA.command
-run python3 pack_usb.py .pio/build/SQ6RT_C3_E22P/firmware.bin .pio/build/SQ6RT_C3_E22P/partitions.bin SolarMesh-rc16-USB.command
-run bash SolarMesh-rc16-USB.command --check
-mkdir -p firmware && cp .pio/build/SQ6RT_C3_E22P/partitions.bin firmware/ && cp .pio/build/SQ6RT_C3_E22P/firmware.bin firmware/SolarMesh-6.6-rc16-app.bin
-for f in firmware/partitions.bin firmware/SolarMesh-6.6-rc16-app.bin; do sha256sum "$f" > "$f.sha256"; done
+for t in energy stations vault webout flight; do run g++ -std=c++11 -Ivariants/sq6rt "tests/$t.cpp" -o "/tmp/sq-$t" && run "/tmp/sq-$t"; done
+for t in relogin console roles login_small panel_small stations loss outage wifi features statistics flight; do run node "tests/$t.cjs"; done
+run python3 ota_mac.py --pack .pio/build/SQ6RT_C3_E22P/firmware.bin SolarMesh-rc17-OTA.command
+run python3 tests/mac_ota.py SolarMesh-rc17-OTA.command
+run python3 pack_usb.py .pio/build/SQ6RT_C3_E22P/firmware.bin .pio/build/SQ6RT_C3_E22P/partitions.bin SolarMesh-rc17-USB.command
+run bash SolarMesh-rc17-USB.command --check
+mkdir -p firmware && cp .pio/build/SQ6RT_C3_E22P/partitions.bin firmware/ && cp .pio/build/SQ6RT_C3_E22P/firmware.bin firmware/SolarMesh-6.6-rc17-app.bin
+for f in firmware/partitions.bin firmware/SolarMesh-6.6-rc17-app.bin; do sha256sum "$f" > "$f.sha256"; done
 run python3 tests/test_usb.py
 exit $bad

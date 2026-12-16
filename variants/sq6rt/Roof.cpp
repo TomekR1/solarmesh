@@ -161,6 +161,18 @@ struct Peer {
   int32_t lat,lon;
 };
 Peer peers[50];
+#include "FlightLog.h"
+#include <soc/rtc.h>
+FlightLog flight;
+static const char flightNew[]="/spiffs/flight.a",flightOld[]="/spiffs/flight.b";
+constexpr uint32_t traceMagic=0x5a17ce01;
+// Counters of this run, readable after a crash.
+RTC_NOINIT_ATTR struct Trace {uint32_t magic,up,tx,inaLost,inaNear,clock,heap;} trace;
+uint32_t txEnd;
+bool txEver;
+std::atomic<unsigned> wifiDrops{0};
+std::atomic<int> wifiReason{0};
+float low5,high5;
 struct Journal {unsigned next; char rows[12][48];} journal;
 // 1 W next to the C3 can stop it or set its clock back. Power in use while a
 // packet is on air, kept over a reset. Every such hit takes 3 dB, down to 10.
@@ -198,9 +210,102 @@ void roofMark(const char *text) {strncpy(place,text,sizeof(place)-1);}
 bool roofQuiet() {return pending || roofUploading();}
 int8_t roofTxLimit(int8_t dbm) {return txUsed=min(dbm,txMax);}
 void roofTx(bool on) {
-  if (on) {txStart=millis();onAir=onAirMagic|uint8_t(txUsed);return;}
-  onAir=0;
+  if (on) {txStart=millis();onAir=onAirMagic|uint8_t(txUsed);++trace.tx;return;}
+  onAir=0;txEnd=millis();txEver=true;
   if (int32_t(millis()-txStart)<0) txHit(txUsed,"TX clock, max dBm");
+}
+// Time since the last transmission, 0 while on air, -1 before the first one.
+static long txAgo() {return onAir ? 0 : txEver ? long(uint32_t(millis()-txEnd)) : -1;}
+static uint32_t flightClock() {return synced ? uint32_t(time(nullptr)) : 0;}
+void flightIna(int state) {
+  static bool lost;
+  static uint32_t since;
+  const bool bad=state==1 || state>=8;
+  if (bad && !lost) {
+    lost=true;since=millis();
+    const long ago=txAgo();
+    ++trace.inaLost;
+    // One reading a second, so a hit on air shows up to about 2 s later.
+    if (ago>=0 && ago<2000) ++trace.inaNear;
+    flight.add(false,since,flightClock(),"INA LOST state=%d tx_ago=%ldms dbm=%d",state,ago,txUsed);
+  } else if (lost && (!state || state==6)) {
+    lost=false;
+    flight.add(false,millis(),flightClock(),"INA BACK after=%lums",(unsigned long)(millis()-since));
+  }
+}
+void flightSample() {
+  const float v=rails[2].v,ma=rails[2].ma;
+  if (!low5 || v<low5) low5=v;
+  if (ma>high5) high5=ma;
+}
+// The RTC counter runs from its own oscillator and unmasks a main clock that
+// steps while the program is running.
+static void flightSteps() {
+  static uint64_t rtc;
+  static uint32_t main;
+  const uint64_t ticks=rtc_time_get();
+  const uint32_t now=millis();
+  if (rtc) {
+    const int32_t real=int32_t((ticks-rtc)*1000/rtc_clk_slow_freq_get_hz());
+    const int32_t off=int32_t(now-main)-real;
+    if (abs(off)>1000+real/4) {
+      ++trace.clock;
+      flight.add(false,now,flightClock(),"CLOCK STEP %ldms tx_ago=%ldms dbm=%d",(long)off,txAgo(),txUsed);
+    }
+  }
+  rtc=ticks;main=now;
+}
+static void flightBoot(int why) {
+  static const char *const names[]={"UNKNOWN","POWERON","EXT","SOFTWARE","PANIC","INT_WDT","TASK_WDT","WDT","DEEPSLEEP","BROWNOUT","SDIO"};
+  const char *name=why>=0 && why<11 ? names[why] : "?";
+  if (trace.magic==traceMagic && why!=ESP_RST_POWERON) {
+    char where[12];
+    strncpy(where,place,11);where[11]=0;
+    for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
+    const bool air=(onAir&0xffffff00u)==onAirMagic;
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc17 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+      name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
+      (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc17 no trace",name);
+  memset(&trace,0,sizeof(trace));
+  trace.magic=traceMagic;
+  WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {
+    wifiReason=info.wifi_sta_disconnected.reason;++wifiDrops;
+  },ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+}
+void flightTick() {
+  static uint32_t ticked,stated,wrote;
+  static unsigned drops;
+  static bool linked,first=true;
+  if (millis()-ticked<500) return;
+  ticked=millis();
+  flightSteps();
+  trace.up=millis()/1000;
+  trace.heap=ESP.getFreeHeap();
+  if (online!=linked) {
+    linked=online;
+    if (online) flight.add(false,millis(),flightClock(),"WIFI UP rssi=%d channel=%d ap=%s",int(WiFi.RSSI()),int(WiFi.channel()),WiFi.BSSIDstr().c_str());
+  }
+  const unsigned lost=wifiDrops;
+  if (lost!=drops) {
+    flight.add(false,millis(),flightClock(),"WIFI DROP reason=%d count=%u tx_ago=%ldms",wifiReason.load(),lost-drops,txAgo());
+    drops=lost;
+  }
+  if (millis()-stated>=(first?60000u:600000u)) {
+    stated=millis();first=false;
+    flight.add(true,millis(),flightClock(),
+      "STAT rssi=%d heap=%u/%u tx=%lu rx=%lu dbm=%d max=%d ina_lost=%lu near_tx=%lu clock=%lu v5=%.3f min=%.3f peak=%.0fmA bat=%.3fV %.0fmA pv=%.2fV temp=%.0f skip=%u",
+      online?int(WiFi.RSSI()):0,unsigned(ESP.getFreeHeap()),unsigned(ESP.getMinFreeHeap()),(unsigned long)trace.tx,
+      (unsigned long)radio_driver.getPacketsRecv(),txUsed,txMax,(unsigned long)trace.inaLost,(unsigned long)trace.inaNear,
+      (unsigned long)trace.clock,rails[2].v,low5,high5,rails[1].v,rails[1].ma,rails[0].v,temperatureRead(),flight.skipped);
+    low5=high5=0;
+  }
+  // Writing the flash stops the program for a moment: only between packets.
+  if (flight.waiting() && ready && !roofUploading() && millis()-wrote>=2000 && radio_driver.isInRecvMode() &&
+      !digitalRead(P_LORA_DIO_1) && !digitalRead(P_LORA_BUSY)) {
+    wrote=millis();
+    if (SPIFFS.totalBytes()>=SPIFFS.usedBytes()+131072) flight.flush(flightNew,flightOld,40000);
+  }
 }
 void roofTxMax(const char *value,char *reply) {
   if (*value) {
@@ -220,6 +325,7 @@ void roofBoot() {
   if (esp_reset_reason()==ESP_RST_POWERON) retry=0;
   const int why=esp_reset_reason();
   record("boot",why);
+  flightBoot(why);
   if (why==ESP_RST_TASK_WDT || why==ESP_RST_INT_WDT || why==ESP_RST_WDT || why==ESP_RST_PANIC) {
     place[sizeof(place)-1]=0;
     char text[24]="stop ";
@@ -367,6 +473,7 @@ void roofTick() {
   if (txChanged && radio_driver.isInRecvMode() && !digitalRead(P_LORA_DIO_1) && !digitalRead(P_LORA_BUSY)) {
     txChanged=false;applyTx();
   }
+  flightTick();
   if(checkedRx&&!pending)saveStations();
   upkeep();
   hours[head].noise=radio_driver.getNoiseFloor();
@@ -543,6 +650,7 @@ void pollMeter(void*) {
 }
 // Journal a lost and a returned meter, at most one pair in ten minutes.
 void noteMeter(int state) {
+  flightIna(state);
   static uint32_t logged;
   static bool lost;
   const bool bad=state==1 || state>=8;
@@ -607,6 +715,7 @@ void measure() {
   }
   if (volts*1000>meter.alarm+100) lowBattery=false;
   sample=true;
+  flightSample();
 }
 String summary() {
   char line[480];
@@ -775,6 +884,23 @@ void roofWeb(){
     }
     fclose(fp);
     if(!ok){web.send(503);return;}
+    web.send(200,"text/plain",body);
+  });
+  server.on("/log",HTTP_GET,[](){
+    if(!roofAuth())return;
+    auto &web=roofServer();
+    const long from=web.arg("from").toInt();
+    if(from<0 || roofUploading()){web.send(409);return;}
+    String body;
+    FILE *fp=fopen(web.arg("old")=="1"?flightOld:flightNew,"rb");
+    if(fp){
+      static char part[512];
+      size_t n;
+      bool ok=body.reserve(6100) && !fseek(fp,from,SEEK_SET);
+      while(ok && body.length()<6000 && (n=fread(part,1,min(sizeof(part),size_t(6000-body.length())),fp))) ok=body.concat(part,n);
+      fclose(fp);
+      if(!ok){web.send(503);return;}
+    }
     web.send(200,"text/plain",body);
   });
   server.on("/live",HTTP_GET,[](){

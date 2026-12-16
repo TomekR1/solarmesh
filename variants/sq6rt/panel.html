@@ -428,6 +428,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <p>Ostatnie 10 zmian od otwarcia karty. Ostrzeżenia dotyczą napięcia, radia, odczytów i połączenia. Po synchronizacji czasu sprawdzam też produkcję PV do 0,01 Wh w pełnej godzinie między 10 a 15 w Polsce.</p>
 <div id="notice66"><div id="log66">Brak ostrzeżeń w tej sesji.</div></div></article>
 <article class="wide"><h2>Restarty i zdarzenia · pamięć trwała</h2><pre id="events"></pre></article>
+<article class="wide"><div class="row"><h2>Czarna skrzynka</h2><button id="flight">Pobierz log</button></div><p>Resety, zgubienia INA, skoki zegara i Wi-Fi, a co 10 min stan stacji. Przetrwa restart.</p><pre id="flightView"></pre></article>
 <article class="wide"><h2>Ostatnie 32 ramki</h2><p>Czas od startu · kierunek · rozmiar · RSSI · SNR</p><pre id="log"></pre></article>
 </section>
 <section class="grid" hidden>
@@ -464,7 +465,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
 <article class="wide" id="update">
-<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc16</span></div>
+<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc17</span></div>
 <div class="row"><input aria-label="Aplikacja ESP32-C3" id="file" type="file" accept=".bin"><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
 <p>Wybierz obraz aplikacji <code>.bin</code>. Porównaj SHA-256 z wydaniem. Potwierdź aktualizację w tym panelu.</p>
 <code id="approval" hidden></code>
@@ -476,7 +477,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <p role="status" id="otaText">Po aktualizacji panel spróbuje połączyć się ponownie. Pozostaw tę kartę otwartą.</p>
 <button id="retryBoot" hidden>Sprawdź połączenie ponownie</button></div></article>
 </section>
-<footer><span>SolarMesh 6.6-rc16 · ESP32-C3</span><span id="updated"></span></footer>
+<footer><span>SolarMesh 6.6-rc17 · ESP32-C3</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -940,6 +941,29 @@ function flow(d,valid){
  el('age').textContent=valid?'Próbka sprzed '+(+d[56]/1000).toFixed(1)+' s':'—';
 }
 let report66='';
+el('flight').onclick=async()=>{
+ const btn=el('flight'),view=el('flightView');
+ btn.disabled=true;view.textContent='Pobieram…';
+ try{
+  let all='';
+  for(const old of [1,0])for(let from=0;;){
+   const part=await request('/log?old='+old+'&from='+from);
+   all+=part;from+=part.length;
+   if(part.length<6000||from>200000)break;
+  }
+  const rows=all.split('\n').filter(Boolean).map(r=>{
+   const [t,up,...rest]=r.split('|');
+   return (+t>1700000000?new Date(t*1000).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'}):'bez czasu')+'  +'+up+'s  '+rest.join('|');
+  });
+  view.textContent=rows.slice(-60).reverse().join('\n')||'Brak wpisów';
+  if(rows.length){
+   const a=node('a','');
+   a.href=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}));
+   a.download='SolarMesh-log-'+Date.now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+ }catch(e){view.textContent='Nie udało się pobrać · '+e.message}
+ btn.disabled=false;
+};
 el('report66').onclick=()=>{
  if(!report66)return;
  const a=node('a','');
@@ -948,7 +972,7 @@ el('report66').onclick=()=>{
 };
 function snapshot66(d){
  const values=(...indices)=>indices.map(i=>d[i]??'—').join(' / ');
- const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc16 · ESP32-C3',new Date().toISOString(),
+ const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc17 · ESP32-C3',new Date().toISOString(),
   'Czas pracy [s] '+values(0),'Reset [kod] '+values(60),'Start RF  '+values(55),
   'Radio  '+(el('rescue').hidden?'aktywne':el('reason').textContent),
   'RX / TX / FWD  '+values(30,31,1),'RSSI / SNR / szum  '+(+d[27]<0?'—':values(8,9,10)),

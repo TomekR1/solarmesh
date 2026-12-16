@@ -33,7 +33,7 @@ jobs:
       - name: Collect
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && cp SolarMesh-rc16-OTA.command SolarMesh-rc16-USB.command out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
+          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && cp SolarMesh-rc17-OTA.command SolarMesh-rc17-USB.command out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: {name: solarmesh, path: out, if-no-files-found: error}
@@ -42,7 +42,7 @@ jobs:
         if: ${{ success() && github.ref == 'refs/heads/feature/solar-66' }}
         run: |
           V=$(strings out/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)
-          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc16-OTA.command out/SolarMesh-rc16-USB.command AUDYT-rc10.md pub/
+          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc17-OTA.command out/SolarMesh-rc17-USB.command AUDYT-rc10.md pub/
           cd pub && echo "$GITHUB_SHA" > COMMIT.txt && sha256sum *.bin *.command > SHA256SUMS.txt
           git init -q -b firmware && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "SolarMesh $V from $GITHUB_SHA"

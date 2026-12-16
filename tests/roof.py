@@ -20,6 +20,7 @@ using QueueHandle_t=bool;
 #define RTC_NOINIT_ATTR
 static uint32_t t;
 void saveStations(){}
+int inaCalls,samples;void flightIna(int){++inaCalls;}void flightSample(){++samples;}void flightTick(){}
 bool txChanged=false;int applied;void applyTx(){++applied;}
 void upkeep(){}
 bool proven=true;
