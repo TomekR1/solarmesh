@@ -32,7 +32,8 @@ struct {bool isInRecvMode(){return true;}int getNoiseFloor(){return -114;}}radio
 struct {int getStatus(){return statusOK?0x50:0;}} radio;
 int esp_ota_mark_app_valid_cancel_rollback(){++mark;return markOK?0:1;}
 void esp_task_wdt_reset(){}
-void record(const char* x,int){if(!strcmp(x,"Low mV"))++alarm;}
+int gone,lost,back;
+void record(const char* x,int){if(!strcmp(x,"Low mV"))++alarm;if(!strcmp(x,"No battery mV"))++gone;if(!strcmp(x,"INA lost"))++lost;if(!strcmp(x,"INA back s"))++back;}
 void serviceFault(const char* x){assert(!strcmp(x,"OTA"));++failed;}
 void finishResume(){++finish;}
 void loadMeter(){}
@@ -59,7 +60,7 @@ bool xQueueReceive(bool,Reading* p,int){
  if(!waitingReading)return false;
  waitingReading=false;*p=input;return true;
 }
-'''+part('void roofTick()', 'void roofRx(')+part('void measure() {','String summary()')+r'''
+'''+part('void roofTick()', 'void roofRx(')+part('void noteMeter(int','String summary()')+r'''
 void push(int seconds=1,int jump=1){
  t+=1000u*seconds;input.sequence+=jump;input.at=t;waitingReading=true;
  roofTick();
@@ -94,6 +95,14 @@ int main(int argc,char** argv){
  input.state=0;push();assert(sample&&rails[0].input==before);
  input.bus[1]=3000;push();push();assert(alarm==1&&lowBattery);
  input.bus[1]=3352;push();assert(lowBattery);input.bus[1]=4000;push();assert(!lowBattery);
+ // Battery cut off: panel and 5 V stay visible, its minimum is not spoiled.
+ assert(lost==1&&back==1);
+ const float low=minV;const double pv=rails[0].input,out=rails[2].input;
+ input.state=6;input.bus[1]=0;input.shunt[1]=0;push();push();
+ assert(sample&&sensorState==6&&lowBattery&&gone==1&&alarm==1&&minV==low);
+ assert(rails[0].v>9&&rails[0].input>pv&&rails[2].input>out);
+ input.state=0;input.bus[1]=4000;input.shunt[1]=5000;push();assert(!lowBattery&&sensorState==0);
+ meterEpoch=0;measuredMs=5000;
  const double initial=rails[0].input;
  const uint64_t ms0=measuredMs;assert(ms0==5000);
  const int count=60*24*3600;

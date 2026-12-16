@@ -387,50 +387,110 @@ bool reg16(uint8_t reg,uint16_t &out) {
   return true;
 }
 // Only this worker owns Wire. A stuck or absent meter must not stall LoRa.
+// States: 0 ok, 1 no answer, 2 configuring, 3..5 out of range, 6 battery at
+// 0 V (all channels still valid), 7 stale, 8 both lines low (module without
+// supply), 9 one line held low, 10 answers but conversions have stopped.
+struct MeterLink {
+  bool wire=false,configured=false;
+  unsigned failures=0,frozen=0;
+};
+// The peripheral is closed first, so the lines show what the module does.
+// A slave cut off in mid-byte holds SDA until it gets its missing clocks.
+int freeBus() {
+  const int sda=20,scl=21;
+  Wire.end();
+  pinMode(sda,INPUT_PULLUP);pinMode(scl,INPUT_PULLUP);
+  delayMicroseconds(50);
+  const bool data=digitalRead(sda),clock=digitalRead(scl);
+  if (clock) {
+    digitalWrite(scl,HIGH);pinMode(scl,OUTPUT_OPEN_DRAIN|PULLUP);
+    for (int i=0;i<9;i++) {
+      digitalWrite(scl,LOW);delayMicroseconds(10);
+      digitalWrite(scl,HIGH);delayMicroseconds(10);
+    }
+    // STOP: SDA rises while SCL is high.
+    digitalWrite(scl,LOW);delayMicroseconds(10);
+    digitalWrite(sda,LOW);pinMode(sda,OUTPUT_OPEN_DRAIN|PULLUP);delayMicroseconds(10);
+    digitalWrite(scl,HIGH);delayMicroseconds(10);
+    digitalWrite(sda,HIGH);delayMicroseconds(10);
+  }
+  pinMode(sda,INPUT_PULLUP);pinMode(scl,INPUT_PULLUP);
+  return !data && !clock ? 8 : !data || !clock ? 9 : 1;
+}
+bool config16(uint16_t value) {
+  Wire.beginTransmission(0x40);
+  Wire.write(0);Wire.write(uint8_t(value>>8));Wire.write(uint8_t(value));
+  return !Wire.endTransmission();
+}
+Reading readMeter(MeterLink &link) {
+  Reading r{};
+  r.state=1;
+  uint16_t id,conf,flags;
+  if (!link.wire) {
+    link.wire=Wire.begin(20,21,100000);
+    if (link.wire) Wire.setTimeOut(12);
+  }
+  if (link.wire) {
+    bool present=link.configured;
+    if (!present) {
+      Wire.beginTransmission(0x40);
+      present=Wire.endTransmission(true)==0 && reg16(0xfe,id) && id==0x5449 &&
+              reg16(0xff,id) && id==0x3220;
+      // Full chip reset after every loss; 0x7727 follows on the next pass.
+      if (present && config16(0x8000)) r.state=2;
+    } else if (reg16(0,conf)) {
+      if (conf!=0x7727) {
+        if (config16(0x7727)) r.state=2;
+        link.frozen=0;
+      } else if (reg16(0x0f,flags)) {
+        // CVRF: set by each finished conversion (0.42 s), cleared by this read.
+        link.frozen=flags&1 ? 0 : link.frozen+1;
+        r.state=link.frozen>=5 ? 10 : 0;
+        for (int i=0;i<3 && !r.state;i++) {
+          if (!reg16(1+i*2,r.shunt[i]) || !reg16(2+i*2,r.bus[i])) r.state=1;
+          else if (!Rail::ok(r.bus[i],r.shunt[i])) r.state=3+i;
+        }
+        if (!r.state && r.bus[1]<500) r.state=6;
+      }
+    }
+  }
+  link.configured=r.state!=1 && r.state!=10;
+  if (link.configured) link.failures=0;
+  else {
+    if (link.failures<7) ++link.failures;
+    link.frozen=0;
+    if (link.wire) {
+      const int lines=freeBus();
+      if (r.state==1) r.state=lines;
+      link.wire=false;
+    }
+  }
+  return r;
+}
 void pollMeter(void*) {
   const uint32_t now=millis();
   if (now<5000) vTaskDelay(pdMS_TO_TICKS(5000-now));
-  bool wire=false,configured=false;
-  unsigned failures=0;
+  MeterLink link;
   uint32_t sequence=0;
   for (;;) {
     polling=true;
-    Reading r{};
-    r.state=1;
-    uint16_t id,conf;
-    if (!wire) {
-      wire=Wire.begin(20,21,100000);
-      if (wire) Wire.setTimeOut(12);
-    }
-    if (wire) {
-      bool present=configured;
-      if (!configured) {
-        Wire.beginTransmission(0x40);
-        present=Wire.endTransmission(true)==0 && reg16(0xfe,id) && id==0x5449 &&
-                reg16(0xff,id) && id==0x3220;
-      }
-      if (present && reg16(0,conf)) {
-        if (!configured || conf!=0x7727) {
-          Wire.beginTransmission(0x40);
-          Wire.write(0);Wire.write(0x77);Wire.write(0x27);
-          if (!Wire.endTransmission()) r.state=2;
-        } else {
-          r.state=0;
-          for (int i=0;i<3;i++) {
-            if (!reg16(1+i*2,r.shunt[i]) || !reg16(2+i*2,r.bus[i])) {r.state=1;break;}
-            if (!Rail::ok(r.bus[i],r.shunt[i])) {r.state=3+i;break;}
-          }
-          if (!r.state && r.bus[1]<500) r.state=6;
-        }
-      }
-    }
-    configured=r.state!=1;
-    if (configured) failures=0; else if (failures<7) ++failures;
+    Reading r=readMeter(link);
     r.at=millis();
     r.sequence=++sequence;
     xQueueOverwrite(measurements,&r);
     polling=false;
-    vTaskDelay(pdMS_TO_TICKS(configured ? 1000 : failures>=7 ? 300000u : sensorRetry(failures)));
+    vTaskDelay(pdMS_TO_TICKS(link.configured ? 1000 : sensorRetry(link.failures)));
+  }
+}
+// Journal a lost and a returned meter, at most one pair in ten minutes.
+void noteMeter(int state) {
+  static uint32_t logged;
+  static bool lost;
+  const bool bad=state==1 || state>=8;
+  if (bad && !lost && (!logged || millis()-logged>=600000u)) {
+    lost=true;logged=millis()|1u;record("INA lost",state);
+  } else if (lost && (!state || state==6)) {
+    lost=false;record("INA back s",int((millis()-logged)/1000));
   }
 }
 void measure() {
@@ -446,7 +506,10 @@ void measure() {
   const bool previous=sample && !skipped;
   sample=false;
   sensorState=r.state;
-  if (r.state) {if (r.state!=2) ++gaps;return;}
+  noteMeter(r.state);
+  // A missing battery must not hide the panel and the 5 V output.
+  const bool absent=r.state==6;
+  if (r.state && !absent) {if (r.state!=2) ++gaps;return;}
   if (millis()-r.at>2500) {sensorState=7;++gaps;return;}
   uint32_t dt=coveredMs(previous,r.at-lastMeasure);
   if (previous && !dt) ++gaps;
@@ -472,7 +535,7 @@ void measure() {
   bucket.energy+=delta;
   volts=rails[1].v; amps=rails[1].ma; maxA=rails[1].peak;
   mAh=rails[1].charge; wh=rails[1].input-rails[1].output;
-  if (!minV || volts<minV) minV=volts;
+  if (!absent && (!minV || volts<minV)) minV=volts;
   bucket.samples++;
   bucket.voltsSum+=volts;
   bucket.pvVolts+=rails[0].v; bucket.loadVolts+=rails[2].v;
@@ -481,7 +544,7 @@ void measure() {
   bucket.loadPeak=max(bucket.loadPeak,fabsf(rails[2].ma));
   if (!lowBattery && volts*1000<meter.alarm) {
     lowBattery=true;
-    record("Low mV",int(volts*1000));
+    record(absent?"No battery mV":"Low mV",int(volts*1000));
   }
   if (volts*1000>meter.alarm+100) lowBattery=false;
   sample=true;

@@ -12,7 +12,7 @@ inline uint32_t coveredMs(bool previous,uint32_t elapsed) {
   return previous && elapsed<=2500 ? elapsed : 0;
 }
 inline uint32_t sensorRetry(unsigned failures) {
-  return failures>=6 ? 60000u : (2000u << (failures ? failures-1 : 0));
+  return failures>=4 ? 10000u : (2000u << (failures ? failures-1 : 0));
 }
 inline uint32_t historyCRC(const void* ptr,size_t n) {
   auto p=static_cast<const uint8_t*>(ptr);

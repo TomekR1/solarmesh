@@ -5,7 +5,7 @@
 int main() {
   assert(historyCRC("123456789",9)==0xcbf43926);
   assert(!validShunt(0)&&!validShunt(-501)&&validShunt(-5)&&validShunt(500));
-  assert(sensorRetry(1)==2000&&sensorRetry(5)==32000&&sensorRetry(6)==60000&&sensorRetry(999)==60000);
+  assert(sensorRetry(1)==2000&&sensorRetry(3)==8000&&sensorRetry(4)==10000&&sensorRetry(999)==10000);
   assert(!coveredMs(false,1000)&&!coveredMs(true,2501)&&coveredMs(true,1000)==1000);
   assert(coveredMs(true,uint32_t(400u-uint32_t(-600)))==1000);
   assert(!Rail::ok(26400,0)&&!Rail::ok(5000,0x7ff8)&&!Rail::ok(5000,0x8000));

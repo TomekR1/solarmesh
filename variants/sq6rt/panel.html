@@ -464,7 +464,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
 <article class="wide" id="update">
-<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc11</span></div>
+<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc12</span></div>
 <div class="row"><input aria-label="Aplikacja ESP32-C3" id="file" type="file" accept=".bin"><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
 <p>Wybierz obraz aplikacji <code>.bin</code>. Porównaj SHA-256 z wydaniem. Potwierdź aktualizację w tym panelu.</p>
 <code id="approval" hidden></code>
@@ -476,7 +476,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <p role="status" id="otaText">Po aktualizacji panel spróbuje połączyć się ponownie. Pozostaw tę kartę otwartą.</p>
 <button id="retryBoot" hidden>Sprawdź połączenie ponownie</button></div></article>
 </section>
-<footer><span>SolarMesh 6.6-rc11 · ESP32-C3</span><span id="updated"></span></footer>
+<footer><span>SolarMesh 6.6-rc12 · ESP32-C3</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -545,7 +545,7 @@ function quick65(d,meter){
   div.append(node('span',label),svg,b);return div;
  }));
  const hint=el('quickState');
- hint.textContent=!meter?'Brak świeżego pomiaru':(+d[21]?'Niskie napięcie · ':'')+el('direction').textContent+(!+d[53]?' · sprawdź boczniki':'');
+ hint.textContent=!meter?'Brak świeżego pomiaru':(+d[32]===6?'Brak napięcia aku · ':+d[21]?'Niskie napięcie · ':'')+el('direction').textContent+(!+d[53]?' · sprawdź boczniki':'');
  hint.style.color=!meter||+d[21]||!+d[53]?'var(--sun)':'var(--teal)';
 }
 function window65(){
@@ -887,7 +887,7 @@ function alertsLive66(d,offline){
   if(!el('rescue').hidden)items.push('Awaria radia');
   if(!sampleOK(d))items.push('Brak aktualnego pomiaru INA3221');
   else{
-   if(+d[21])items.push('Niskie napięcie akumulatora');
+   if(+d[32]===6)items.push('Brak napięcia akumulatora');else if(+d[21])items.push('Niskie napięcie akumulatora');
    const last=hours.find(r=>+r[1]===1);
    if(last&&+d[53]&&+d[11]&&+d[0]>=3600+d[65]/1000&&+last[20]>=3420000&&+last[12]<=.01){
     const t=new Date(+d[11]*1000-d[65]-3600000);
@@ -947,7 +947,7 @@ el('report66').onclick=()=>{
 };
 function snapshot66(d){
  const values=(...indices)=>indices.map(i=>d[i]??'—').join(' / ');
- const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc11 · ESP32-C3',new Date().toISOString(),
+ const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc12 · ESP32-C3',new Date().toISOString(),
   'Czas pracy [s] '+values(0),'Reset [kod] '+values(60),'Start RF  '+values(55),
   'Radio  '+(el('rescue').hidden?'aktywne':el('reason').textContent),
   'RX / TX / FWD  '+values(30,31,1),'RSSI / SNR / szum  '+(+d[27]<0?'—':values(8,9,10)),
@@ -969,12 +969,12 @@ function live(d,offline=false){
  flow(d,meter);quick65(d,meter);alertsLive66(d,offline);if(!offline)snapshot66(d);
  const age=+d[27];
  el('powerTop').textContent=(age>=0?'RX '+(age<60?age+' s':age<3600?Math.floor(age/60)+' min':Math.floor(age/3600)+' h')+' temu · '+d[8]+' dBm':'Czekam na RX')+'  ·  Sąsiedzi →';
- const fault=['Brak próbki','Brak INA3221 · sprawdź I²C','Rozruch pomiaru','Poza zakresem · PV','Poza zakresem · aku','Poza zakresem · 5 V','Brak napięcia aku','Brak świeżych danych'];
+ const fault=['Brak próbki','INA3221 nie odpowiada · sprawdź SDA i SCL','Rozruch pomiaru','Poza zakresem · PV','Poza zakresem · aku','Poza zakresem · 5 V','Brak napięcia aku','Brak świeżych danych','INA3221 prawdopodobnie bez zasilania 3,3 V','Zablokowana linia I²C · SDA lub SCL','INA3221 przestał mierzyć'];
  el('rfInit').textContent='Start RF · '+d[55];
  el('calState').textContent=(+d[53]?'Boczniki zatwierdzone':'Boczniki niepotwierdzone · wartości prądu i energii są orientacyjne')+' · '+[d[25],d[51],d[52]].join(' / ')+' mΩ';
  el('saveState').textContent=['Brak zapisu · sprawdź miejsce','Oczekiwanie na pierwszy zapis','Kopia historii odczytana poprawnie'][1+Number(d[54])]||'';
 
- el('alarm').textContent=!meter?(fault[+d[32]]||'Brak danych'):+d[21]?'Niskie napięcie':'Pomiar aktywny';
+ el('alarm').textContent=!meter?(fault[+d[32]]||'Brak danych'):+d[32]===6?fault[6]:+d[21]?'Niskie napięcie':'Pomiar aktywny';
  const num=(i,n,u)=>meter?Number(d[i]).toFixed(n)+' '+u:'—';
  ['pv','bat','out'].forEach((id,j)=>{
   const k=36+5*j;

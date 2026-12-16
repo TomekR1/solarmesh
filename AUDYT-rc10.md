@@ -47,3 +47,13 @@ Panel trzymał jedno wyzwanie logowania dla wszystkich klientów. Druga karta lu
 trwające wgrywanie kończyło się prośbą o logowanie. rc11 utrzymuje wyzwanie do restartu, a klientowi ze starym
 każe powtórzyć żądanie bez pytania o hasło (`stale=true`). Klient dla Maca loguje się ponownie sam, także na
 starszych wersjach, i zaczyna zapis od nowa, jeśli stacja się zrestartowała. Cztery restarty przerywają próbę.
+
+## Dodatek rc12 · pomiar INA3221
+
+- Po utracie INA3221 rc11 ponawiał próby tylko co 5 minut i nie zwalniał magistrali. rc12 zamyka I²C, podaje 9 taktów
+  i STOP, otwiera magistralę od nowa, resetuje układ i próbuje najpóźniej co 10 s.
+- Układ, który odpowiada, ale nie kończy pomiarów (flaga CVRF), jest resetowany po 5 odczytach.
+- Panel rozróżnia: brak odpowiedzi, obie linie w stanie niskim (prawdopodobnie brak 3,3 V), jedną linię zablokowaną.
+- Brak napięcia akumulatora nie ukrywa już pomiarów panelu i wyjścia 5 V.
+- Utrata i powrót pomiaru są w zdarzeniach (`INA lost`, `INA back s`).
+- Programowy reset nie pomoże, gdy układ zatrzaśnie się elektrycznie. Wtedy potrzebne jest odcięcie jego zasilania.
