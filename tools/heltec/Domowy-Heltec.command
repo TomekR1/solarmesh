@@ -14,6 +14,7 @@ cat > "$TMP/meshtest.py" <<'PYEOF'
 import asyncio, datetime, getpass, glob, json, os, re, struct, sys, time, urllib.error, urllib.request
 from pathlib import Path
 from bleak import BleakClient, BleakScanner
+from bleak.exc import BleakError
 
 SERVICE, RX, TX = (f'6e40000{i}-b5a3-f393-e0a9-e50e24dcca9e' for i in (1, 2, 3))
 ROOF = bytes.fromhex('65982CA5111B00B010CBDF67A680027348F9BE1B5A2129A46004D81FDAD40C7A')
@@ -137,11 +138,42 @@ def yes(text):
     return input(text+' [t/n] ').strip().lower() in ('t', 'tak', 'y')
 
 async def hello(node):
-    await asyncio.wait_for(node.client.read_gatt_char(TX), 60)
+    await pair(node.client)
     await node.client.start_notify(TX, node.on_frame)
-    info = await node.ask(bytes((22, 14)), 13, timeout=5)
-    me = await node.ask(b'\x01'+bytes(7)+b'Dom', 5, timeout=5)
-    return info, me
+    for attempt in range(3):
+        try:
+            info = await node.ask(bytes((22, 14)), 13, timeout=6)
+            me = await node.ask(b'\x01'+bytes(7)+b'Dom', 5, timeout=6)
+            return info, me
+        except asyncio.TimeoutError:
+            if attempt == 2 or isinstance(node.client, Usb):
+                raise
+            print('  Czekam na odpowiedź Helteca...', flush=True)
+
+# One read waits only 20 s, less than it takes to find and type the PIN.
+async def pair(client):
+    if isinstance(client, Usb):
+        return
+    end, shown = time.monotonic()+180, False
+    while True:
+        try:
+            await client.read_gatt_char(TX)
+            print('  Bluetooth połączony.', flush=True)
+            await asyncio.sleep(1.2)
+            return
+        except (asyncio.TimeoutError, BleakError) as e:
+            if time.monotonic() > end:
+                raise Stop('nie wpisano PIN-u albo był zły. Uruchom program ponownie.')
+            if not shown:
+                print('  Czekam na PIN. Masz 3 minuty. Okienko może być schowane za innymi oknami.', flush=True)
+                shown = True
+            await asyncio.sleep(1)
+            if not client.is_connected:
+                print('  Heltec się rozłączył. Łączę ponownie.', flush=True)
+                try:
+                    await client.connect()
+                except (asyncio.TimeoutError, BleakError):
+                    await asyncio.sleep(3)
 
 async def control(node, info, me):
     key = me[4:36]
