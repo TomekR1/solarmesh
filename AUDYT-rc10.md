@@ -12,7 +12,7 @@ nie udało się odzyskać. rc10 nie zawiera kodu tamtej wersji. Nieznany jest te
 | Po trwałej awarii radia Wi-Fi zamykało się z końcem sesji | Stacja niedostępna do odcięcia zasilania | Wi-Fi nie zamyka się przy awarii, pełny start co 30 min |
 | `poweroff` i `shutdown` działały przez LoRa | Uśpienie bez wybudzenia | Zablokowane |
 | `/prefs.json` i lista dostępu nadpisywane w miejscu | Zanik prądu w trakcie zapisu kasował hasło administratora i profil radia | Nowy plik zastępuje stary dopiero po pełnym zapisie |
-| Uszkodzony SPIFFS lub brak tożsamości | Trwała awaria | Kopia w NVS, odtworzenie plików, w razie potrzeby format. Wymaga wcześniejszej godziny poprawnej pracy rc10 |
+| Uszkodzony SPIFFS lub brak tożsamości | Trwała awaria | Kopia w NVS, odtworzenie plików, w razie potrzeby format. Kopia powstaje kilka minut po pierwszym poprawnym starcie rc10 |
 | Zmiana Wi-Fi tylko z sieci SQ6RT-Solar | Wymiana routera wymagała obecności przy stacji | Zmiana z panelu w domowej sieci. Po 45 s bez połączenia powrót do poprzedniej sieci, potem własny AP |
 | Trzy błędy sterownika Wi-Fi wyłączały je na stałe, także w trybie bez limitu | Brak panelu | Ponowienie po 10 min |
 | OTA zatwierdzane po samym sprawdzeniu radia | Wersja z zepsutym Wi-Fi zostawała na stałe | Obraz wgrany przez domowe Wi-Fi musi w 10 min wrócić do tej sieci, inaczej wraca poprzedni |
