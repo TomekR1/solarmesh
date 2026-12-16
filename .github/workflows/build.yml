@@ -4,7 +4,7 @@ on:
     branches: ['feature/**']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   firmware:
     runs-on: ubuntu-24.04
@@ -37,3 +37,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: {name: solarmesh, path: out, if-no-files-found: error}
+      # The image holds no passwords or keys: the node creates them by itself.
+      - name: Publish tested image to the branch "firmware"
+        if: ${{ success() && github.ref == 'refs/heads/feature/solar-66' }}
+        run: |
+          V=$(strings out/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)
+          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc10-OTA.command AUDYT-rc10.md pub/
+          cd pub && echo "$GITHUB_SHA" > COMMIT.txt && sha256sum *.bin *.command > SHA256SUMS.txt
+          git init -q -b firmware && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "SolarMesh $V from $GITHUB_SHA"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" firmware
+        env:
+          TOKEN: ${{ github.token }}

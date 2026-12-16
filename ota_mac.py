@@ -99,10 +99,10 @@ class Roof:
         return r.content.decode('utf-8','replace').strip()
     def boot(self):
         fields=self.call('/boot').split('|')
-        if (len(fields)!=7 or not re.fullmatch(r'6\.6-rc6H[0-9]*',fields[0])
+        if (len(fields)!=7 or not re.fullmatch(r'6\.6-rc[0-9]+(H[0-9]*)?',fields[0])
             or not re.fullmatch('[a-f0-9]{8}',fields[1]) or not re.fullmatch('[a-f0-9]{64}',fields[2])
             or fields[3] not in ('ready','checking','pending','fault') or fields[5] not in ('16','17')):
-            raise Stop('Nie rozpoznano odpowiedzi SolarMesh H. Sprawdź adres dachu.')
+            raise Stop('Nie rozpoznano odpowiedzi SolarMesh. Sprawdź adres dachu.')
         return Boot(*fields[:4],int(fields[5]))
 
 def transfer(roof,data,sha):
