@@ -82,11 +82,12 @@ void setup() {
   IdentityStore store(InternalFS, "");
 #elif defined(ESP32)
 #ifdef SQ6RT_SERVICE
-  if (!SPIFFS.begin(false)) {
+  if (!SPIFFS.begin(false) && !roofRepair()) {
     serviceFault("SPIFFS");
     return;
   }
   restoreIfPending();
+  roofRestore();
 #else
   SPIFFS.begin(true);
 #endif

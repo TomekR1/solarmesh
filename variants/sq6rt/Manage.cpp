@@ -48,6 +48,17 @@ SolarServer web;
 SolarName solar;
 const char *fault = nullptr;
 uint32_t faultAt;
+// Unattended operation.
+uint32_t faultedAt, offAt, linkAt;
+bool userOff;            // Wi-Fi switched off on purpose, survives until restart
+bool bootWindow;         // short Wi-Fi session after every start
+bool viaWifi;            // this image was installed over the home network
+bool netChanged, netSpare;
+uint8_t netSlot;         // 0 = chosen network, 1 = previous one
+constexpr uint32_t bootWindowMs=600000, faultRestartMs=1800000, idleRejoinMs=21600000;
+uint32_t sessionLimit(Mode mode) {
+  return fault ? 0 : bootWindow ? bootWindowMs : serviceWindow(mode);
+}
 // Bind the HTTP server only after the interface has acquired an address.
 uint32_t webIP = 0;
 bool webReady = false;
@@ -73,6 +84,7 @@ void panelRequest() {
   lastHttp=millis();
   stalledRetry=false;
   afterOta=retryWifi=false;
+  if (bootWindow) {bootWindow=false;started=millis();}
 }
 bool staleWifi() {
   return current==Wifi && requested==Wifi && webIP && !cooling &&
@@ -139,8 +151,14 @@ bool network(const char *data, char *reply) {
   memcpy(config.ssid, data, separator-data);
   strcpy(config.password, separator+1);
   Preferences prefs;
-  bool saved = prefs.begin("sq6rt") &&
-    prefs.putBytes("network", &config, sizeof(config)) == sizeof(config);
+  Network old{};
+  bool saved = prefs.begin("sq6rt");
+  // Keep the working network. A typing error must not cut off the station.
+  if (saved && prefs.getBytes("network",&old,sizeof(old))==sizeof(old) && old.ssid[0] &&
+      memcmp(&old,&config,sizeof(old)))
+    saved = prefs.putBytes("network2",&old,sizeof(old))==sizeof(old);
+  saved = saved && prefs.putBytes("network", &config, sizeof(config)) == sizeof(config);
+  if (saved) netSlot=0;
   strcpy(reply, saved ? "OK: use svc wifi" : "Err NVS");
   return saved;
 }
@@ -168,7 +186,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc6H6|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc10|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -240,10 +258,10 @@ void status(char *reply) {
   if (station() && WiFi.isConnected()) ip=WiFi.localIP();
   snprintf(reply, 150, "WiFi=%s BLE=%d left=%lus heap=%u",
     ip.toString().c_str(), result!=nullptr,
-    current==Off ? 0UL : (unsigned long)((serviceWindow(current)-min(serviceWindow(current),uint32_t(millis()-started)))/1000),
+    current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u H6 retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d",
-    accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),recoveries,
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc10%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d",
+    accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0);
 }
@@ -327,6 +345,17 @@ void localCommand(const char *cmd, char *reply) {
   if (*line) the_mesh.handleCommand(0,line,reply);
 }
 
+// Full MeshCore command line for the signed-in owner. Same rights as a remote
+// administrator: a non-zero timestamp keeps the private key and "erase" local.
+void consoleCommand(char *cmd, char *reply) {
+  if (!strcmp(cmd,"reboot")) strcpy(cmd,"svc restart");
+  for (const char *no : {"region load","start ota","clkreboot","svc keys","svc setup","svc pair"})
+    if (!strncmp(cmd,no,strlen(no))) {strcpy(reply,"Err: tylko przez LoRa lub USB");return;}
+  if (serviceAdmin(cmd,reply)) return;
+  if (fault) {strcpy(reply,"Radio fault");return;}
+  the_mesh.handleCommand(max(uint32_t(1),uint32_t(rtc_clock.getCurrentTime())),cmd,reply);
+}
+
 bool allowed() {
   if (!webKey.length() || !web.authenticate("admin",webKey.c_str())) {
     // Only navigation may open a browser prompt. Polls must not cancel it.
@@ -352,7 +381,7 @@ static void finishScan(){
 }
 static void wifiList(){
   if(!allowed())return;
-  if(!accessPoint() || ota.active() || requested!=current){web.send(409);return;}
+  if((!accessPoint() && current!=Wifi) || ota.active() || requested!=current){web.send(409);return;}
   if(web.arg("plain")=="start" && !scanning){
     scanAt=millis();
     scanning=true;
@@ -440,6 +469,17 @@ void setupRoutes() {
     localCommand(web.arg("plain").c_str(),reply);
     web.send(200,"text/plain",reply);
   });
+  web.on("/cli",HTTP_POST,[](){
+    if (!allowed()) return;
+    if (ota.active() || rebootAt) {web.send(409,"text/plain","Trwa aktualizacja lub restart");return;}
+    char line[128],reply[256]{};
+    String text=web.arg("plain");
+    text.trim();
+    if (!text.length() || text.length()>=sizeof(line)) {web.send(400,"text/plain","Polecenie 1-127 znakow");return;}
+    strcpy(line,text.c_str());
+    consoleCommand(line,reply);
+    web.send(200,"text/plain; charset=utf-8",reply[0]?reply:"OK");
+  });
   web.on("/password",HTTP_POST,[](){
     if(!allowed())return;
     if(ota.active() || rebootAt){web.send(409,"text/plain","Trwa aktualizacja");return;}
@@ -457,12 +497,12 @@ void setupRoutes() {
   });
   web.on("/network",HTTP_POST,[](){
     if (!allowed()) return;
-    if (!accessPoint() || ota.active() || scanning) {
-      web.send(409,"text/plain","Uzyj svc setup przed konfiguracja sieci"); return;
+    if ((!accessPoint() && current!=Wifi) || ota.active() || scanning) {
+      web.send(409,"text/plain","Stacja zajeta"); return;
     }
     char reply[128]{};
     bool ok=network(web.arg("plain").c_str(),reply);
-    if (ok) {strcpy(reply,"Zapisano. Łączenie z Wi-Fi");requested=Wifi;modeAfterPost=started=millis();}
+    if (ok) {strcpy(reply,"Zapisano. Łączenie z Wi-Fi");netChanged=current==Wifi;requested=Wifi;modeAfterPost=started=millis();}
     web.send(ok?200:400,"text/plain",reply);
   });
   web.on("/ota/start",HTTP_POST,[](){
@@ -536,14 +576,20 @@ void resumeAfterUpdate() {
   store.end();
   resumeSet=mode==1 || mode==2;
   afterOta=mode==1 || (!mode && roofPending());
+  viaWifi=mode==1;
   if (afterOta) wakeSTA();
-  if (!resumeSet && !roofPending() && wifiPolicy<5) return;
+  // Every start opens a short session, so cutting the power always gives a way
+  // in. Skip it when a weak battery caused the restart.
+  bootWindow=!resumeSet && !roofPending() && wifiPolicy<5;
+  if (bootWindow && esp_reset_reason()==ESP_RST_BROWNOUT) {bootWindow=false;return;}
   // Do not touch WiFi hardware until serviceLoop, after MeshCore setup.
   requested=mode==2?AP:Wifi;
   started=faultAt=millis();
   // Keep the marker until verification only when rollback is possible.
   if (!roofPending()) finishResume();
 }
+// The confirmed image must be reachable the way it was installed.
+bool wifiProven() {return !viaWifi || (webIP && current==Wifi);}
 void finishResume() {
   if (resumeSet && !rebootAt) {removeResume();resumeSet=false;}
 }
@@ -591,7 +637,7 @@ bool serviceAccess(const char *cmd, char *reply) {
   }
   if (ota.active() && (setup || pair)) {strcpy(reply,"OTA busy");return true;}
   if (setup || pair) {
-    autoAP=false;
+    autoAP=userOff=bootWindow=false;
     requested=setup ? (fault ? Rescue : AP) : Bluetooth;
     faultAt=started=millis();
   }
@@ -604,7 +650,7 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc6H6 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc10 %s",radioInfo());return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}
   if (!strcmp(cmd,"status")) {
@@ -641,6 +687,16 @@ bool serviceAdmin(const char *cmd,char *reply) {
     strcpy(reply,"Restart");
     return true;
   }
+  if (!strcmp(cmd,"rollback")) {
+    const auto *slot=esp_ota_get_next_update_partition(nullptr);
+    // esp_ota_set_boot_partition verifies the whole image first.
+    if (roofPending() || !slot || slot==esp_ota_get_running_partition() ||
+        esp_ota_set_boot_partition(slot)!=ESP_OK) strcpy(reply,"Err: no valid previous image");
+    else {saveResume();rebootAt=(millis()+1500)|1u;strcpy(reply,"OK previous image, restart");}
+    return true;
+  }
+  userOff=!strcmp(cmd,"off");
+  bootWindow=false;
   if (!strcmp(cmd,"wifi")) {
     wakeSTA();
     // A command may arrive just after the panel lost contact. Arm the
@@ -674,7 +730,7 @@ void serviceFault(const char *reason) {
   digitalWrite(E22P_EN, LOW);
   roofFault(reason);
   fault=reason;
-  faultAt=started=millis();
+  faultAt=faultedAt=started=millis();
   if (requested!=AP && requested!=Rescue) requested=Wifi;
   finishResume();
 }
@@ -685,13 +741,25 @@ void serviceLoop() {
   static uint32_t modeChanged, checkedIP, bindFailed;
   static unsigned wifiFailures;
   static bool wasOnline;
+  if (fault && !rebootAt) {
+    // LoRa is down, Wi-Fi is the only way in: never close it. Repeat the whole
+    // start every 30 min unless somebody is working with the panel.
+    if (requested==Off) requested=Wifi;
+    if (!ota.active() && millis()-faultedAt>=faultRestartMs &&
+        (!panelSeen || millis()-lastHttp>=300000u)) rebootAt=(millis()+1500)|1u;
+  }
+  // "Always on" also means after a driver failure.
+  if (wifiPolicy==9 && !userOff && !fault && requested==Off && current==Off) {
+    if (!offAt) offAt=millis()|1u;
+    else if (millis()-offAt>=600000u) {offAt=0;started=millis();requested=Wifi;}
+  } else offAt=0;
   if (!serviceActive()) return;
   if (rebootAt) {
     if (int32_t(millis()-rebootAt)>=0) ESP.restart();
     return;
   }
   if (ota.active() && millis()-ota.last>otaIdleMs) {Serial.println("OTA idle timeout");ota.clear();}
-  if (!ota.active() && serviceWindow(current) && millis()-started>=serviceWindow(current)) requested=Off;
+  if (!ota.active() && sessionLimit(current) && millis()-started>=sessionLimit(current)) requested=Off;
   if (ota.active() && current!=requested) requested=current;
   if (cooling && millis()-recoveredAt>=60000u) cooling=false;
   // Only an automatic fallback after loss of a configured router is temporary.
@@ -717,8 +785,13 @@ void serviceLoop() {
     if (!WiFi.reconnect()) stalledRetry=false;
     return;
   }
-  if (requested!=Wifi || ota.active()) afterOta=retryWifi=false;
-  const bool recover=(afterOta || retryWifi) && !scanning && staleWifi();
+  // An association can look healthy while the router no longer forwards it.
+  if (current==Wifi && webIP && millis()-linkAt>=idleRejoinMs && staleWifi()) {
+    linkAt=millis();
+    retryWifi=true;
+  }
+  if (requested!=Wifi || ota.active()) afterOta=retryWifi=netChanged=false;
+  const bool recover=!scanning && ((netChanged && current==Wifi) || ((afterOta || retryWifi) && staleWifi()));
   bool changed=current!=requested || recover;
   if(scanning && (changed || millis()-scanAt>12000) && WiFi.scanComplete()!=WIFI_SCAN_RUNNING)finishScan();
   if (changed) {
@@ -733,7 +806,12 @@ void serviceLoop() {
     if (next!=Off && !credentials()) {requested=Off;return;}
     if (wantSTA) {
       Preferences prefs;
-      if (!prefs.begin("sq6rt",true) ||
+      const bool open=prefs.begin("sq6rt",true);
+      Network spare{};
+      netSpare=open && prefs.getBytes("network2",&spare,sizeof(spare))==sizeof(spare) && spare.ssid[0];
+      if (!netSpare) netSlot=0;
+      if (netSlot) config=spare;
+      else if (!open ||
           prefs.getBytes("network",&config,sizeof(config))!=sizeof(config) || !config.ssid[0]) {
         Serial.println("Configure network first");
         requested=fault ? Rescue : AP;
@@ -764,7 +842,7 @@ void serviceLoop() {
     }
     faultAt=modeChanged=millis();
     if (recover && ok) {
-      afterOta=retryWifi=false;
+      afterOta=retryWifi=netChanged=false;
       recoveredAt=millis();
       cooling=true;
       ++recoveries;
@@ -814,7 +892,12 @@ void serviceLoop() {
     if (wasOnline && !online) ++wifiLosses;
     wasOnline=online;
     if (online) faultAt=millis();
+    else if (current==Wifi && !ota.active() && !netSlot && netSpare && millis()-faultAt>=wifiGraceMs) {
+      // Chosen network is absent or refuses the password: try the previous one.
+      netSlot=1;netChanged=true;faultAt=millis();
+    }
     else if (station() && !ota.active() && millis()-faultAt>=wifiGraceMs) {
+      netSlot=0;
       autoAP=!fault && current==Wifi;
       fallbackAt=millis();
       requested=fault ? Rescue : AP;
@@ -834,6 +917,7 @@ void serviceLoop() {
         } else {
           bindFailed=0;
           webIP=ip;
+          linkAt=millis();
           announceDue=true;
           panelSeen=false;
           lastHttp=millis();

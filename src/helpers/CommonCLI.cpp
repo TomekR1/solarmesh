@@ -140,7 +140,29 @@ void CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename) {  // Legacy 
   }
 }
 
+#ifdef SQ6RT_SERVICE
+extern void restoreIfPending();
+#endif
+
 bool CommonCLI::savePrefs(FILESYSTEM* fs) {
+#ifdef SQ6RT_SERVICE
+  // A power cut while truncating /prefs.json would lose the admin password and
+  // the radio profile. Complete a new file first and keep the previous one.
+  {
+    File out = fs->open("/prefs.new", "w", true);
+    if (!out) return false;
+    const bool written = _prefs->saveSerial(out);
+    out.close();
+    File check = fs->open("/prefs.new", "r");
+    if (!written || !check || check.size() < 16) return false;
+    check.close();
+    if (fs->exists("/roof.prev") && !fs->remove("/roof.prev")) return false;
+    if (fs->exists("/prefs.json") && !fs->rename("/prefs.json", "/roof.prev")) return false;
+    if (fs->rename("/prefs.new", "/prefs.json")) return true;
+    restoreIfPending();
+    return false;
+  }
+#endif
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   fs->remove("/prefs.json");
   File file = fs->open("/prefs.json", FILE_O_WRITE);

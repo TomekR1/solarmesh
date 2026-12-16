@@ -1401,6 +1401,15 @@ void MyMesh::clearStats() {
 }
 
 void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply) {
+#ifdef SQ6RT_SERVICE
+  // An unfinished "region load" must not swallow the service commands.
+  {
+    const char *c = command;
+    while (*c == ' ') c++;
+    if (strlen(c) > 4 && c[2] == '|') c += 3;
+    if (!strncmp(c, "svc ", 4)) region_load_active = false;
+  }
+#endif
   if (region_load_active) {
     if (StrHelper::isBlank(command)) {  // empty/blank line, signal to terminate 'load' operation
       region_map = temp_map;  // copy over the temp instance as new current map
@@ -1445,6 +1454,17 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
 
 #ifdef SQ6RT_SERVICE
   if (serviceAccess(command, reply) || serviceAdmin(command, reply)) return;
+  // Deep sleep without a wake-up source needs a person on the roof.
+  if (!strncmp(command, "poweroff", 8) || !strncmp(command, "shutdown", 8)) {
+    strcpy(reply, "Err: blocked on roof node");
+    return;
+  }
+  // These handlers copy the argument to a 132 byte buffer.
+  if (strlen(command) > 120 && (!strncmp(command, "set radio ", 10) ||
+      !strncmp(command, "tempradio ", 10) || !strncmp(command, "sensor set ", 11))) {
+    strcpy(reply, "Err: too long");
+    return;
+  }
 #endif
   // handle ACL related commands
   if (memcmp(command, "setperm ", 8) == 0) {   // format:  setperm {pubkey-hex} {permissions-int8}

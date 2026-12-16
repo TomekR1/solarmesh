@@ -58,6 +58,9 @@ void ClientACL::load(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
 
 void ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   _fs = fs;
+#ifdef SQ6RT_SERVICE
+  if (!filter) {commitList(fs);return;}  // never truncate the only copy
+#endif
   writeList(fs, "/s_contacts", filter);
 }
 

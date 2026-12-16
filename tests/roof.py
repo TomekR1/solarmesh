@@ -1,11 +1,12 @@
 """Accelerated clock tests of production roofTick, measure and history functions."""
-import subprocess,tempfile
+import os,subprocess,tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 s=(root/'variants/sq6rt/Roof.cpp').read_text()
 def part(a,b):return s[s.index(a):s.index(b,s.index(a))]
 code=r'''
 #include <cassert>
+#include <cstdlib>
 #include <cstring>
 #include <cstdint>
 #include <cstdio>
@@ -19,6 +20,9 @@ using QueueHandle_t=bool;
 #define RTC_NOINIT_ATTR
 static uint32_t t;
 void saveStations(){}
+void upkeep(){}
+bool proven=true;
+bool wifiProven(){return proven;}
 uint32_t millis(){return t;}
 int mark,failed,alarm,finish;
 bool statusOK=true,markOK=true,waitingReading=false;
@@ -62,11 +66,20 @@ void push(int seconds=1,int jump=1){
 }
 int main(int argc,char** argv){
  ready=measurements=pending=true;
+ for(int r:meter.shunt)assert(r==100);
+ for(int &r:meter.shunt)r=50;
  if(argc>1){
    statusOK=false;
    for(int i=1;i<=121;i++){t=i*1000;roofTick();}
    assert(!mark&&pending&&failed==1);
    puts("PASS: missing RX beyond 120 s rejects pending boot");return 0;
+ }
+ if(getenv("NOWIFI")){
+   proven=false;
+   for(int i=1;i<=600;i++){t=i*1000;roofTick();}
+   assert(!mark&&pending&&!failed);
+   t=601000;roofTick();assert(failed==1);
+   puts("PASS: image without home Wi-Fi is held for 10 min, then rejected");return 0;
  }
  markOK=false;
  for(int i=1;i<=62;i++){t=i*1000;roofTick();}
@@ -103,4 +116,5 @@ with tempfile.TemporaryDirectory() as d:
     exe=Path(d)/'roof'
     subprocess.run(['g++','-std=c++11','-O2','-Ivariants/sq6rt','-x','c++','-','-o',exe],cwd=root,input=code,text=True,check=True)
     subprocess.run([exe,'bad-rx'],check=True)
+    subprocess.run([exe],check=True,env={**os.environ,'NOWIFI':'1'})
     subprocess.run([exe],check=True)

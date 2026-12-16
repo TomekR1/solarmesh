@@ -16,6 +16,8 @@ using String=std::string;
 uint32_t t=5000;
 uint32_t millis(){return t;}
 void delay(unsigned n){t+=n;}
+bool spareSSID=false;char joined;int resetReason=1;bool brownout=false;
+constexpr int ESP_RST_BROWNOUT=9;int esp_reset_reason(){return resetReason;}
 bool haveSSID=true,nvs=true,pending=false,apOK=true,bleOK=true,modeOK=true;
 unsigned restarts,routeSets,starts,checks,approved,down,bleInits,bleStops;
 int saved,policy=3;
@@ -50,7 +52,7 @@ struct {
  uint32_t localIP(){return ip;}
  uint32_t softAPIP(){return 44;}
  bool softAP(const char*,const char*){return apOK;}
- void begin(const char*,const char*){}
+ void begin(const char* s,const char*){joined=*s;}
 }WiFi;
 struct Preferences {
  bool begin(const char*,bool=false){return nvs;}
@@ -58,7 +60,7 @@ struct Preferences {
  void end(){}
  int getUChar(const char* key,int){return !strcmp(key,"window")?policy:saved;}
  void remove(const char*){saved=0;}
- size_t getBytes(const char*,void *p,size_t n){if(!haveSSID)return 0;*(char*)p='X';return n;}
+ size_t getBytes(const char* key,void *p,size_t n){if(!strcmp(key,"network2")){if(!spareSSID)return 0;*(char*)p='Y';return n;}if(!haveSSID)return 0;*(char*)p='X';return n;}
 };
 uint32_t esp_random(){return 7;}
 bool roofPending(){return pending;}
@@ -100,7 +102,7 @@ bool beginBLE(){
 }
 '''+section('bool serviceActive()', 'void serviceFault(')+section('void serviceLoop()', 'WebServer &roofServer()')+r'''
 bool requestWifi(const char* cmd,char*reply) {
-'''+section('  if (!strcmp(cmd,"wifi") && ota.active()', '  if (!strcmp(cmd,"ota abort"))')+section('  if (!strcmp(cmd,"wifi")) {','bool serviceActive()')+r'''
+'''+section('  if (!strcmp(cmd,"wifi") && ota.active()', '  if (!strcmp(cmd,"ota abort"))')+section('  userOff=!strcmp(cmd,"off");','bool serviceActive()')+r'''
 void tick(uint32_t ms){t+=ms;serviceLoop();}
 void request(Mode mode){requested=mode;started=t;tick(1000);}
 int main(){
@@ -233,6 +235,37 @@ int main(){
  tick(800);WiFi.ip=154;tick(300);assert(webIP==154&&web.on&&!restarts);
  request(Off);
  puts("PASS early svc wifi deferred to 30s idle, authenticated HTTP cancels it, only WiFi restarted when silent");
+ // --- unattended operation ---
+ tick(61000);spareSSID=true;policy=wifiPolicy=9;request(Wifi);assert(joined=='X');
+ tick(45001);tick(1);assert(netSlot==1);tick(800);tick(1);assert(station()&&joined=='Y');
+ WiFi.ip=161;tick(300);assert(webIP==161&&netSlot==1);
+ WiFi.ip=0;tick(300);tick(45001);tick(800);tick(1);assert(accessPoint()&&autoAP&&!netSlot);
+ tick(120001);tick(800);tick(1);assert(station()&&joined=='X');WiFi.ip=162;tick(300);assert(webIP==162);
+ netChanged=true;modeAfterPost=t;tick(900);assert(webIP==162);tick(200);assert(current==Off);tick(800);assert(station()&&joined=='X');
+ WiFi.ip=163;tick(300);assert(webIP==163);spareSSID=false;
+ puts("PASS new network, fallback to the previous one, then own AP, then back to the chosen network");
+ unsigned rejoin=recoveries;tick(61000);
+ for(int i=0;i<21600;i++)tick(1000);assert(recoveries==rejoin+1);tick(1000);tick(1000);assert(station());WiFi.ip=164;tick(300);assert(webIP==164);
+ puts("PASS idle association renewed every 6 h");
+ requested=Off;tick(1000);assert(current==Off);tick(1);tick(599000);assert(requested==Off);tick(1001);tick(1);assert(requested==Wifi);
+ tick(1000);requestWifi("off",reply);tick(1000);for(int i=0;i<2000;i++)tick(1000);assert(requested==Off&&current==Off);
+ puts("PASS always-on policy returns after a driver failure and respects svc off");
+ requestWifi("wifi",reply);tick(1000);WiFi.ip=165;tick(300);
+ fault="TX";faultedAt=t;panelSeen=false;wifiPolicy=0;
+ for(int i=0;i<1790;i++)tick(1000);assert(!rebootAt&&station());
+ panelRequest();for(int i=0;i<200;i++)tick(1000);assert(!rebootAt&&station());
+ for(int i=0;i<110;i++)tick(1000);assert(restarts==1);restarts=0;rebootAt=0;
+ ota.armed=true;ota.last=t;tick(1000);assert(!rebootAt);ota.clear();
+ requestWifi("off",reply);tick(1);assert(requested==Wifi);
+ fault=nullptr;request(Off);
+ puts("PASS radio fault keeps Wi-Fi open beyond the session limit and restarts after 30 min without a panel user or upload");
+ policy=3;saved=0;pending=false;resumeAfterUpdate();assert(bootWindow&&requested==Wifi);tick(1000);WiFi.ip=166;tick(300);
+ tick(598000);assert(station());tick(3000);tick(800);assert(current==Off);
+ resumeAfterUpdate();tick(1000);WiFi.ip=167;tick(300);panelRequest();assert(!bootWindow);tick(700000);assert(station());request(Off);
+ resetReason=ESP_RST_BROWNOUT;requested=Off;resumeAfterUpdate();assert(!bootWindow&&requested==Off);resetReason=1;
+ saved=1;pending=true;resumeAfterUpdate();tick(1000);assert(!wifiProven());WiFi.ip=0;tick(46000);tick(800);tick(1);assert(accessPoint()&&webIP&&!wifiProven());
+ requestWifi("wifi",reply);tick(1000);WiFi.ip=168;tick(300);assert(wifiProven());pending=false;viaWifi=false;request(Off);
+ puts("PASS 10 min session after every start, skipped after brown-out, OTA proof needs the home network and not the own AP");
  t=0xffffff00u;rebootAt=(t+4000)|1;tick(3900);assert(!restarts);tick(102);assert(restarts==1);
  puts("PASS: 5,15,30,60 min, always, autostart, OTA at timeout, 10000 BOTH/AP/OFF cycles, 4 link checks per 1000 ms, BLE failure & queue, WiFi loss, recovery, DHCP, AP failure, NVS, rescue, OTA resume, timeout, rollover and reboot");
 }

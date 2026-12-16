@@ -1,6 +1,7 @@
 #include "Manage.h"
 #include "Energy.h"
 #include "Stations.h"
+#include "Vault.h"
 #include "../../examples/simple_repeater/MyMesh.h"
 #include <Preferences.h>
 #include <esp_task_wdt.h>
@@ -21,7 +22,7 @@ extern "C" bool verifyRollbackLater() {return true;}
 
 namespace {
 struct Meter {
-  int shunt[3]={50,50,50};
+  int shunt[3]={100,100,100};  // R100 on all three INA3221 channels
   int alarm=3300;
   bool confirmed=false;
 } meter;
@@ -182,7 +183,59 @@ void roofBoot() {
   pending=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY;
   if (esp_reset_reason()==ESP_RST_POWERON) retry=0;
   record("boot",esp_reset_reason());
+  // Power loss resets the clock to 2024. Other nodes then drop our adverts as
+  // replays until NTP answers. Continue from the last hour kept in flash.
+  Preferences store;
+  if (store.begin("roof",true) && store.isKey("clock")) {
+    const uint32_t saved=store.getUInt("clock");
+    if (saved>rtc_clock.getCurrentTime()) rtc_clock.setCurrentTime(saved+1);
+  }
+  store.end();
   resumeAfterUpdate();
+}
+// The file system did not mount. Formatting is safe only with a copy of the
+// identity at hand, and never while a new image can still be rolled back.
+bool roofRepair() {
+  Preferences store;
+  if (pending || !store.begin("vault",true) || !store.isKey("id") ||
+      store.getBytesLength("id")<vaultIdentity) return false;
+  delay(250);
+  if (SPIFFS.begin(false)) return true;
+  record("SPIFFS format",0);
+  esp_task_wdt_delete(nullptr);
+  const bool ok=SPIFFS.format();
+  esp_task_wdt_add(nullptr);
+  return ok && SPIFFS.begin(false);
+}
+void roofRestore() {
+  Preferences store;
+  if (!store.begin("vault",true)) return;
+  const unsigned n=vaultRestore(SPIFFS,store);
+  if (n) record("Files restored",n);
+}
+static void roofRestart(const char *reason,int code) {
+  record(reason,code);
+  delay(150);
+  ESP.restart();
+}
+// Slow housekeeping on the mesh loop, between packets.
+static void upkeep() {
+  static uint32_t checked,saved;
+  static unsigned low;
+  if (millis()-checked<60000 || roofUploading()) return;
+  checked=millis();
+  // Nothing received for 6 h although this start did hear other stations.
+  if (seenRx && millis()-lastRxMs>=21600000u) roofRestart("RX silent h",6);
+  low=ESP.getMaxAllocHeap()<9000 ? low+1 : 0;
+  if (low>=10) roofRestart("Heap",ESP.getFreeHeap());
+  if (!checkedRx || pending || (saved && millis()-saved<3600000) ||
+      !radio_driver.isInRecvMode() || digitalRead(P_LORA_DIO_1) || digitalRead(P_LORA_BUSY)) return;
+  saved=millis()|1u;
+  Preferences store;
+  if (store.begin("vault") && !vaultSave(SPIFFS,store)) record("Vault",0);
+  store.end();
+  const uint32_t now=rtc_clock.getCurrentTime();
+  if (store.begin("roof") && (synced || now>store.getUInt("clock"))) store.putUInt("clock",now);
 }
 void roofReady(){ready=true;loadMeter();}
 bool roofPending(){return pending;}
@@ -234,15 +287,18 @@ void roofTick() {
   }
   if (meterStarted) {measure();checkpoint();}
   if (!ready) return;
-  if (pending && millis()>120000) {serviceFault("OTA");return;}
   static uint32_t checked;
   static uint8_t rxChecks;
+  static bool rxGood;
+  // An image that came over Wi-Fi must also bring Wi-Fi back before it is kept.
+  if (pending && millis()>(rxGood ? 600000u : 120000u)) {serviceFault("OTA");return;}
   if (!checkedRx && millis()-checked>=1000 && (!(pending || retry==retryMagic) || millis()>=60000)) {
     checked=millis();
     if (radio_driver.isInRecvMode() && !digitalRead(P_LORA_DIO_1) && !digitalRead(P_LORA_BUSY)) {
-      if ((radio.getStatus() & 0x70)==RADIOLIB_SX126X_STATUS_MODE_RX) ++rxChecks;
-      else rxChecks=0;
-      if (rxChecks>=3) {
+      if ((radio.getStatus() & 0x70)!=RADIOLIB_SX126X_STATUS_MODE_RX) rxChecks=0;
+      else if (rxChecks<3) ++rxChecks;
+      if (rxChecks>=3) rxGood=true;
+      if (rxChecks>=3 && (!pending || wifiProven())) {
         if (pending && esp_ota_mark_app_valid_cancel_rollback()!=ESP_OK) return;
         checkedRx=true;
         finishResume();
@@ -253,6 +309,7 @@ void roofTick() {
     }
   }
   if(checkedRx&&!pending)saveStations();
+  upkeep();
   hours[head].noise=radio_driver.getNoiseFloor();
   if (waiting && millis()-probeStart>30000) waiting=0;
 }
@@ -498,6 +555,13 @@ void loadMeter(){
     if (config.isKey("shunts") && config.getBytes("shunts",values,sizeof(values))==sizeof(values) &&
         validShunt(values[0]) && validShunt(values[1]) && validShunt(values[2])) {
       memcpy(meter.shunt,values,sizeof(values));meter.confirmed=true;
+    }
+    // The fitted INA3221 board carries R100 on every channel. Replace the old
+    // R050 default of rc6 once, keep directions and any other chosen value.
+    if (!config.isKey("r100")) {
+      migrateR100(meter.shunt);
+      meter.confirmed=config.putBytes("shunts",meter.shunt,sizeof(meter.shunt))==sizeof(meter.shunt);
+      if (meter.confirmed) config.putUChar("r100",1);
     }
     meter.alarm=config.getUShort("batAlarm",3300);
   }

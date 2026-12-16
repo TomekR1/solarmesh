@@ -5,6 +5,9 @@
 // INA3221: signed 13-bit shunt register, 40 uV per step. Negative
 // resistance in settings denotes an inverted channel, never a zero divisor.
 inline bool validShunt(int r) { return (r>=5 && r<=500)||(r<=-5 && r>=-500); }
+inline void migrateR100(int *r) {
+  for (int i=0;i<3;i++) if (r[i]==50 || r[i]==-50) r[i]*=2;
+}
 inline uint32_t coveredMs(bool previous,uint32_t elapsed) {
   return previous && elapsed<=2500 ? elapsed : 0;
 }

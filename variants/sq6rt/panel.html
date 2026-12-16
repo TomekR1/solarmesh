@@ -448,8 +448,12 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <label>Nowe hasło<input type="password" maxlength="48" id="newPW" autocomplete="new-password"></label>
 <label>Powtórz hasło<input type="password" maxlength="48" id="checkPW" autocomplete="new-password"></label>
 <button class="primary" id="updatePW">Zmień hasło WWW</button><p role="status" id="pwResult"></p><p>Hasło Wi-Fi i PIN BLE pozostają bez zmian. Odzyskiwanie przez konsolę administratora <code>svc webreset</code>.</p></article>
-<article id="network" hidden><h2>Domowe Wi-Fi</h2>
-<p>Sieci 2,4 GHz z hasłem · WPA Personal</p>
+<article class="wide" id="cli"><div class="row"><h2>Konsola stacji</h2><div class="row"><button id="cliBoot">Restart stacji</button><button id="cliBack">Poprzednia wersja</button></div></div>
+<p>Pełne polecenia MeshCore i <code>svc</code>, bez wchodzenia na dach. Zmiana <code>set radio</code> działa po restarcie. Do próby użyj <code>tempradio</code>, stare ustawienia wrócą same.</p>
+<form class="row" id="cliForm"><input id="cliIn" list="cliList" required maxlength="127" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Polecenie" placeholder="np. get name" style="flex:1 1 220px"><button class="primary">Wyślij</button></form>
+<datalist id="cliList"></datalist><pre id="cliOut" aria-live="polite"></pre></article>
+<article id="network"><h2>Domowe Wi-Fi</h2>
+<p>Sieci 2,4 GHz z hasłem · WPA Personal. Gdy nowa sieć nie zadziała w 45 s, stacja wróci do poprzedniej, a potem włączy własną SQ6RT-Solar.</p>
 <button id="scan">Szukaj sieci</button> <button id="manual">Wpisz ręcznie</button>
 <p id="scanMsg" role="status"></p><div id="wifiRows"></div>
 <dialog id="wifiBox" aria-labelledby="wifiTitle">
@@ -460,7 +464,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
 <article class="wide" id="update">
-<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc6H6</span></div>
+<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc10</span></div>
 <div class="row"><input aria-label="Aplikacja ESP32-C3" id="file" type="file" accept=".bin"><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
 <p>Wybierz obraz aplikacji <code>.bin</code>. Porównaj SHA-256 z wydaniem. Potwierdź aktualizację w tym panelu.</p>
 <code id="approval" hidden></code>
@@ -472,7 +476,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <p role="status" id="otaText">Po aktualizacji panel spróbuje połączyć się ponownie. Pozostaw tę kartę otwartą.</p>
 <button id="retryBoot" hidden>Sprawdź połączenie ponownie</button></div></article>
 </section>
-<footer><span>SolarMesh 6.6-rc6H6 · ESP32-C3</span><span id="updated"></span></footer>
+<footer><span>SolarMesh 6.6-rc10 · ESP32-C3</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -943,7 +947,7 @@ el('report66').onclick=()=>{
 };
 function snapshot66(d){
  const values=(...indices)=>indices.map(i=>d[i]??'—').join(' / ');
- const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc6H6 · ESP32-C3',new Date().toISOString(),
+ const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc10 · ESP32-C3',new Date().toISOString(),
   'Czas pracy [s] '+values(0),'Reset [kod] '+values(60),'Start RF  '+values(55),
   'Radio  '+(el('rescue').hidden?'aktywne':el('reason').textContent),
   'RX / TX / FWD  '+values(30,31,1),'RSSI / SNR / szum  '+(+d[27]<0?'—':values(8,9,10)),
@@ -1000,7 +1004,6 @@ function render(raw,diag){
  el('status').textContent=fail?'Awaria LoRa':'Połączono · '+attr('WiFi');
  el('status').style.color=fail?'var(--sun)':'var(--teal)';
  el('rescue').hidden=!fail;el('reason').textContent=state.split('FAULT ')[1]||'';
- el('network').hidden=attr('mode')!=='AP';
  el('updated').textContent='Odczyt '+new Date().toLocaleTimeString('pl-PL');
  list('session',[['Wi-Fi · '+attr('mode'),attr('WiFi')],['Czas NTP',+d[11]?new Date(+d[11]*1000).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'}):'brak synchronizacji'],['BLE',attr('BLE')==='1'?'aktywne':'wyłączone'],['Pozostało',+d[22]?'Weryfikacja':+attr('policy')%5===4&&!fail?'Bez limitu':seconds(parseInt(attr('left'))||0)],['OTA',+d[22]?'weryfikacja':'gotowe'],['Utraty Wi-Fi',d[61]??'—'],['Ponowienia serwera',d[62]??'—'],['Błędy startu BLE',d[63]??'—'],['Pominięte polecenia BLE',d[64]??'—']]);
  el('events').textContent=rows.filter(r=>r[0]==='E').map(r=>{
@@ -1130,6 +1133,20 @@ el('save4').onclick=async()=>{
  catch{el('result4').textContent='Brak potwierdzenia'}
  finally{busy=false;refresh()}
 };
+el('cliList').append(...['get name','set name ','get radio','set radio 869.618,62.5,8,8','tempradio 869.618,62.5,8,8,10','get tx','get repeat','set repeat on','set lat ','set lon ','advert','neighbors','clock','ver','password ','set guest.password ','set advert.interval 120','set flood.advert.interval 12','get flood.max','region','svc status','svc power','svc report','svc rf'].map(v=>new Option(v)));
+async function cli(text){
+ if(busy)return;
+ busy=true;
+ const out=el('cliOut');
+ let reply;
+ try{reply=await request('/cli',text,12000)}catch(e){reply='Błąd · '+e.message}
+ finally{busy=false}
+ out.textContent=('> '+text+'\n'+reply+'\n\n'+out.textContent).slice(0,6000);
+ refresh();
+}
+el('cliForm').onsubmit=e=>{e.preventDefault();const v=el('cliIn').value.trim();if(v){cli(v);el('cliIn').value=''}};
+el('cliBoot').onclick=()=>{if(confirm('Uruchomić stację ponownie?'))cli('svc restart')};
+el('cliBack').onclick=()=>{if(confirm('Uruchomić poprzednią wersję firmware z drugiej partycji?'))cli('svc rollback')};
 async function command(text,path='/cmd'){
  if(busy)return;
  busy=true;
@@ -1208,7 +1225,7 @@ el('wifiForm').onsubmit=async e=>{
  busy=el('save').disabled=el('cancelNet').disabled=true;box.oncancel=e=>e.preventDefault();
  try{
   await request('/network',ssid.value+'|'+pass.value);
-  box.close();wifiMsg.textContent='Zapisano. Połącz się z domowym Wi-Fi. Adres stacji sprawdzisz przez svc status.';
+  box.close();wifiMsg.textContent='Zapisano. Stacja przełącza sieć. Nowy adres sprawdzisz przez svc status w LoRa.';
  }catch{err.textContent='Brak potwierdzenia zapisu. Sprawdź połączenie ze stacją.'}
  finally{busy=el('save').disabled=el('cancelNet').disabled=false;box.oncancel=null}
 };
