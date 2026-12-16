@@ -1,9 +1,14 @@
 #pragma once
+#include <stdint.h>
 void serviceLoop();
 bool serviceActive();
 bool serviceUSB(const char *cmd, char *reply);
 bool serviceAdmin(const char *cmd, char *reply);
 void roofMark(const char *place);
+bool roofQuiet();
+int8_t roofTxLimit(int8_t dbm);
+void roofTx(bool on);
+void roofTxMax(const char *value,char *reply);
 void serviceEvent(const char *kind, int bytes, float rssi, float snr);
 bool serviceAccess(const char *cmd, char *reply);
 void serviceFault(const char *reason);

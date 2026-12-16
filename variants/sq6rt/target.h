@@ -7,6 +7,8 @@
 class SolarC3 : public ESP32Board {
 public:
   uint16_t getBattMilliVolts() override {return roofBattery();}
+  void onBeforeTransmit() override {roofTx(true);}
+  void onAfterTransmit() override {roofTx(false);}
   const char* getManufacturerName() const override { return "C3 SuperMini E22P"; }
 };
 extern SolarC3 board;

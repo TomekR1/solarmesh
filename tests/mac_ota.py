@@ -27,7 +27,7 @@ class Panel(BaseHTTPRequestHandler):
             return self.answer()
         if state.done:
             state.boots+=1
-            return self.answer('6.6-rc15|a0000002|'+elf+'|'+('pending' if state.boots==1 else 'ready')+'|72|17|')
+            return self.answer('6.6-rc16|a0000002|'+elf+'|'+('pending' if state.boots==1 else 'ready')+'|72|17|')
         return self.answer('6.6-rc6H2|a0000001|'+'1'*64+'|ready|72|16|')
     def do_POST(self):
         u=urlsplit(self.path);q=parse_qs(u.query)

@@ -85,7 +85,8 @@ void Dispatcher::loop() {
 
   if (outbound) {  // waiting for outbound send to be completed
     if (_radio->isSendComplete()) {
-      long t = _ms->getMillis() - outbound_start;
+      long t = (int32_t)(_ms->getMillis() - outbound_start);
+      if (t < 0) t = 0;   // the clock stepped back during the transmission
       total_air_time += t;
       //Serial.print("  airtime="); Serial.println(t);
 
@@ -287,6 +288,12 @@ void Dispatcher::processRecvPacket(Packet* pkt) {
 
 void Dispatcher::checkSend() {
   if (_mgr->getOutboundCount(_ms->getMillis()) == 0) return;
+
+  if (holdTransmit()) {   // keep the packet pool free for reception
+    Packet* due = _mgr->getNextOutbound(_ms->getMillis());
+    if (due) releasePacket(due);
+    return;
+  }
   
   updateTxBudget();
   

@@ -54,6 +54,9 @@ void RadioLibWrapper::setTxPower(int8_t dbm) {
 #if defined(USE_LR2021)
   idle();
 #endif
+#ifdef SQ6RT_SERVICE
+  dbm = roofTxLimit(dbm);
+#endif
   _radio->setOutputPower(dbm);
 }
 

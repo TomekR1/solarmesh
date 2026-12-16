@@ -77,6 +77,9 @@ struct NeighbourInfo {
 
 #define PACKET_LOG_FILE  "/packet_log"
 
+#ifdef SQ6RT_SERVICE
+bool roofQuiet();
+#endif
 class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   FILESYSTEM* _fs{};
   uint32_t last_millis;
@@ -147,6 +150,9 @@ protected:
   uint32_t getRetransmitDelay(const mesh::Packet* packet) override;
   uint32_t getDirectRetransmitDelay(const mesh::Packet* packet) override;
 
+#ifdef SQ6RT_SERVICE
+  bool holdTransmit() const override { return roofQuiet(); }
+#endif
   int getInterferenceThreshold() const override {
     return _prefs.interference_threshold;
   }

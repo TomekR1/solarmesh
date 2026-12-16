@@ -162,6 +162,23 @@ struct Peer {
 };
 Peer peers[50];
 struct Journal {unsigned next; char rows[12][48];} journal;
+// 1 W next to the C3 can stop it or set its clock back. Power in use while a
+// packet is on air, kept over a reset. Every such hit takes 3 dB, down to 10.
+RTC_NOINIT_ATTR uint32_t onAir;
+constexpr uint32_t onAirMagic=0x7a5c0000;
+constexpr int8_t txFull=22,txFloor=10;
+int8_t txMax=txFull,txUsed=0;
+uint32_t txStart;
+bool txChanged,wasPending;
+void record(const char *event,int code);
+void txHit(int8_t used,const char *reason) {
+  if (used<=txFloor) {record(reason,used);return;}
+  txMax=max(int(txFloor),used-3);
+  Preferences store;
+  if (store.begin("diag")) store.putChar("txMax",txMax);
+  record(reason,txMax);
+  txChanged=true;
+}
 void record(const char *event,int code) {
   Preferences store;
   if (!store.begin("roof")) return;
@@ -178,6 +195,22 @@ void rollback() {
 }
 }
 void roofMark(const char *text) {strncpy(place,text,sizeof(place)-1);}
+bool roofQuiet() {return pending || roofUploading();}
+int8_t roofTxLimit(int8_t dbm) {return txUsed=min(dbm,txMax);}
+void roofTx(bool on) {
+  if (on) {txStart=millis();onAir=onAirMagic|uint8_t(txUsed);return;}
+  onAir=0;
+  if (int32_t(millis()-txStart)<0) txHit(txUsed,"TX clock, max dBm");
+}
+void roofTxMax(const char *value,char *reply) {
+  if (*value) {
+    const int n=atoi(value);
+    Preferences store;
+    if (n<txFloor || n>txFull || !store.begin("diag") || store.putChar("txMax",n)!=1) {strcpy(reply,"Err: svc txmax 10-22");return;}
+    txMax=n;txChanged=true;
+  }
+  snprintf(reply,150,"TX max %d dBm, set %d dBm",txMax,the_mesh.getNodePrefs()->tx_power_dbm);
+}
 void roofBoot() {
   sntp_set_time_sync_notification_cb([](timeval*){ synced=true; });
   esp_task_wdt_init(60,true);
@@ -194,6 +227,15 @@ void roofBoot() {
     record(text,why);
   }
   place[0]=0;
+  wasPending=pending;
+  {
+    Preferences limit;
+    if (limit.begin("diag",true)) txMax=constrain(int(limit.getChar("txMax",txFull)),int(txFloor),int(txFull));
+  }
+  if ((onAir&0xffffff00u)==onAirMagic && (why==ESP_RST_TASK_WDT || why==ESP_RST_INT_WDT ||
+      why==ESP_RST_WDT || why==ESP_RST_PANIC || why==ESP_RST_BROWNOUT))
+    txHit(int8_t(onAir&0xff),"TX reset, max dBm");
+  onAir=0;
   // Power loss resets the clock to 2024. Other nodes then drop our adverts as
   // replays until NTP answers. Continue from the last hour kept in flash.
   Preferences store;
@@ -230,11 +272,14 @@ static void roofRestart(const char *reason,int code) {
   ESP.restart();
 }
 // Slow housekeeping on the mesh loop, between packets.
+static void applyTx() {radio_driver.setTxPower(the_mesh.getNodePrefs()->tx_power_dbm);}
 static void upkeep() {
   static uint32_t checked,saved;
   static unsigned low;
   if (millis()-checked<60000 || roofUploading()) return;
   checked=millis();
+  // The start advert was held back while the new image was on trial.
+  if (wasPending && !pending) {wasPending=false;the_mesh.sendSelfAdvertisement(2000,false);}
   // Nothing received for 6 h although this start did hear other stations.
   if (seenRx && millis()>=21600000u && int32_t(millis()-lastRxMs)>=21600000) roofRestart("RX silent h",6);
   low=ESP.getMaxAllocHeap()<9000 ? low+1 : 0;
@@ -318,6 +363,9 @@ void roofTick() {
         retry=0;
       }
     }
+  }
+  if (txChanged && radio_driver.isInRecvMode() && !digitalRead(P_LORA_DIO_1) && !digitalRead(P_LORA_BUSY)) {
+    txChanged=false;applyTx();
   }
   if(checkedRx&&!pending)saveStations();
   upkeep();

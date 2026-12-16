@@ -181,6 +181,7 @@ public:
 
   Packet* obtainNewPacket();
   void releasePacket(Packet* packet);
+  virtual bool holdTransmit() const { return false; }   // radio must stay silent, due packets are dropped
   void sendPacket(Packet* packet, uint8_t priority, uint32_t delay_millis=0);
 
   unsigned long getTotalAirTime() const { return total_air_time; }

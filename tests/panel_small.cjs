@@ -15,9 +15,9 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
   if(u.pathname==='/')return route.fulfill({body:require('child_process').execFileSync('node',['small.cjs']),contentType:'text/html'});
   if(u.pathname==='/boot'){
    if(!done&&++preboot===1)return route.abort();
-   if(!done)return send('6.6-rc15|a|'+hash+'|ready|700|16|');
+   if(!done)return send('6.6-rc16|a|'+hash+'|ready|700|16|');
    if(++boots===1)return route.abort();
-   return send('6.6-rc15|b|'+bin.subarray(176,208).toString('hex')+'|'+(boots<3?'pending|54':'ready|65')+'|17|');
+   return send('6.6-rc16|b|'+bin.subarray(176,208).toString('hex')+'|'+(boots<3?'pending|54':'ready|65')+'|17|');
   }
   if(u.pathname==='/live')return send(sample.join('|'));
   if(u.pathname==='/data')return send('WiFi=192.168.4.1 BLE=0 left=300s mode=AP '+(fault?'LoRa FAULT INIT\nFAULT':'\n{"recv":6,"sent":2,"recv_errors":0}\n{}\n869.618,62.5,8,8\n\nRX'));

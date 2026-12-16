@@ -67,7 +67,9 @@ struct Radio:RadioLibWrapper{
  float getCurrentRSSI()override{return -111;}
  void setParams(float,float,uint8_t,uint8_t)override{}
 } rf;
+int8_t roofTxLimit(int8_t x){return x;}
 struct Node:mesh::Dispatcher{
+ bool quiet=false;bool holdTransmit()const override{return quiet;}
  int rx=0,tx=0,fail=0,forward=0;
  Node(mesh::PacketManager &p):Dispatcher(rf,timer,p){}
  int calcRxDelay(float,uint32_t)const override{return 0;}
@@ -102,6 +104,15 @@ int main(){
  rf.busy=true;send();assert(!board.balance&&pool.getOutboundTotal()==1);
  rf.busy=false;nowMs+=1000;node.loop();assert(board.balance==1);
  nowMs+=280;chip.irq();node.loop();assert(board.balance==0&&node.tx==20001);
+ // Silent radio: reception goes on, nothing is sent, the pool stays free.
+ {const int tx=chip.txCalls,rx=node.rx;node.quiet=true;
+  chip.incoming={ROUTE_TYPE_FLOOD,0,45,46};
+  for(int i=0;i<500;i++){nowMs+=1000;chip.irq();node.loop();}
+  assert(chip.txCalls==tx&&node.rx==rx+500&&pool.getFreeCount()>=7&&!board.balance);
+  node.quiet=false;nowMs+=60000;chip.irq();node.loop();assert(chip.txCalls==tx+1);
+  // The clock steps back 24 s on air.
+  const auto air=node.getTotalAirTime();nowMs-=24000;chip.irq();node.loop();assert(node.getTotalAirTime()==air&&!board.balance);
+  nowMs+=30000;node.loop();assert(pool.getFreeCount()==8);}
  mesh::Packet* held[8];
  for(auto& p:held){p=node.obtainNewPacket();assert(p);}
  assert(!node.obtainNewPacket());

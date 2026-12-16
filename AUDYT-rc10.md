@@ -82,3 +82,11 @@ Pomiar na stacji 2026-12-16: RSSI −86 dBm, 4 restarty watchdoga w dzienniku, o
 
 - Stacja skanuje wszystkie kanały i łączy się z najsilniejszym nadajnikiem o zapisanej nazwie. Wcześniej brała pierwszy znaleziony.
 - `svc link` podaje kanał i adres (BSSID) nadajnika, z którym stacja jest połączona.
+
+## Dodatek rc16 · LoRa milczy podczas aktualizacji
+
+Pomiar 2026-12-16: INA3221 ginie w sekundzie nadawania, zegar procesora cofa się w trakcie nadawania (ujemny czas antenowy), zdarzają się resety INT_WDT. Wszystko przy 22 dBm sterowania, czyli pełnej mocy E22P.
+
+- Podczas wgrywania OTA i próby nowego obrazu stacja tylko odbiera. Pakiety do wysłania są odrzucane. Po zatwierdzeniu wysyła ogłoszenie.
+- Reset albo cofnięcie zegara w trakcie nadawania obniża górną granicę mocy o 3 dB, najniżej do 10 dBm. Wpis w dzienniku: `TX reset` lub `TX clock`. `svc txmax` pokazuje granicę, `svc txmax 22` ją znosi.
+- Nowy obraz jest zatwierdzany bez próby nadawania. Ochronę przejmuje opisana wyżej granica mocy.

@@ -20,6 +20,7 @@ using QueueHandle_t=bool;
 #define RTC_NOINIT_ATTR
 static uint32_t t;
 void saveStations(){}
+bool txChanged=false;int applied;void applyTx(){++applied;}
 void upkeep(){}
 bool proven=true;
 bool wifiProven(){return proven;}
@@ -88,7 +89,7 @@ int main(int argc,char** argv){
  markOK=true;t+=1000;roofTick();assert(mark==2&&finish==1&&!pending&&checkedRx);
  input.bus[0]=10000;input.bus[1]=4000;input.bus[2]=5000;
  input.shunt[0]=10000;input.shunt[1]=5000;input.shunt[2]=1000;
- push();push();double before=rails[0].input;push(1,2);
+ txChanged=true;push();push();assert(applied==1&&!txChanged);double before=rails[0].input;push(1,2);
  assert(gaps==1&&rails[0].input==before);
  push(4);assert(gaps==2&&rails[0].input==before);
  input.state=1;push();assert(!sample);
