@@ -14,3 +14,4 @@ __pycache__/
 .venv-archive/
 node_modules/
 *.prefs
+SolarMesh-*-OTA.command

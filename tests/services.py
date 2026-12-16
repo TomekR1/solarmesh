@@ -245,7 +245,7 @@ int main(){
  WiFi.ip=163;tick(300);assert(webIP==163);spareSSID=false;
  puts("PASS new network, fallback to the previous one, then own AP, then back to the chosen network");
  unsigned rejoin=recoveries;tick(61000);
- for(int i=0;i<21600;i++)tick(1000);assert(recoveries==rejoin+1);tick(1000);tick(1000);assert(station());WiFi.ip=164;tick(300);assert(webIP==164);
+ int waited=61;for(;recoveries==rejoin;waited++){assert(waited<21700);tick(1000);}assert(waited>21500);tick(1000);tick(1);assert(station());WiFi.ip=164;tick(300);assert(webIP==164);
  puts("PASS idle association renewed every 6 h");
  requested=Off;tick(1000);assert(current==Off);tick(1);tick(599000);assert(requested==Off);tick(1001);tick(1);assert(requested==Wifi);
  tick(1000);requestWifi("off",reply);tick(1000);for(int i=0;i<2000;i++)tick(1000);assert(requested==Off&&current==Off);
@@ -254,10 +254,10 @@ int main(){
  fault="TX";faultedAt=t;panelSeen=false;wifiPolicy=0;
  for(int i=0;i<1790;i++)tick(1000);assert(!rebootAt&&station());
  panelRequest();for(int i=0;i<200;i++)tick(1000);assert(!rebootAt&&station());
- for(int i=0;i<110;i++)tick(1000);assert(restarts==1);restarts=0;rebootAt=0;
+ for(int i=0;i<110 && !restarts;i++)tick(1000);assert(restarts==1);restarts=0;rebootAt=0;faultedAt=t-1800000;panelSeen=false;
  ota.armed=true;ota.last=t;tick(1000);assert(!rebootAt);ota.clear();
  requestWifi("off",reply);tick(1);assert(requested==Wifi);
- fault=nullptr;request(Off);
+ fault=nullptr;rebootAt=0;restarts=0;request(Off);
  puts("PASS radio fault keeps Wi-Fi open beyond the session limit and restarts after 30 min without a panel user or upload");
  policy=3;saved=0;pending=false;resumeAfterUpdate();assert(bootWindow&&requested==Wifi);tick(1000);WiFi.ip=166;tick(300);
  tick(598000);assert(station());tick(3000);tick(800);assert(current==Off);

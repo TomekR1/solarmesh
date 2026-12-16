@@ -151,11 +151,14 @@ bool network(const char *data, char *reply) {
   memcpy(config.ssid, data, separator-data);
   strcpy(config.password, separator+1);
   Preferences prefs;
-  Network old{};
+  Network old{}, spare{};
   bool saved = prefs.begin("sq6rt");
-  // Keep the working network. A typing error must not cut off the station.
+  // Keep the working network. Typing errors, also several in a row, must not
+  // cut off the station: only a network that is connected now replaces the spare.
+  const bool proven=station() && webIP && !netSlot;
   if (saved && prefs.getBytes("network",&old,sizeof(old))==sizeof(old) && old.ssid[0] &&
-      memcmp(&old,&config,sizeof(old)))
+      memcmp(&old,&config,sizeof(old)) &&
+      (proven || prefs.getBytes("network2",&spare,sizeof(spare))!=sizeof(spare)))
     saved = prefs.putBytes("network2",&old,sizeof(old))==sizeof(old);
   saved = saved && prefs.putBytes("network", &config, sizeof(config)) == sizeof(config);
   if (saved) netSlot=0;

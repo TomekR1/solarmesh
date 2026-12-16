@@ -1,0 +1,42 @@
+# SolarMesh 6.6-rc10 · audyt i zmiany
+
+Punkt wyjścia: źródła 6.6-rc6H6 z 15.12.2026. Numer rc9 i commit `e309440` pochodzą z sesji, której plików
+nie udało się odzyskać. rc10 nie zawiera kodu tamtej wersji. Nieznany jest też format ustawień rc8.
+
+**Nie sprawdzono na fizycznej stacji.** Wyniki pochodzą z kompilacji i symulacji na komputerze.
+
+## Usterki, które mogły wymusić wejście na dach
+
+| Usterka w rc6H6 | Skutek | rc10 |
+|---|---|---|
+| Po trwałej awarii radia Wi-Fi zamykało się z końcem sesji | Stacja niedostępna do odcięcia zasilania | Wi-Fi nie zamyka się przy awarii, pełny start co 30 min |
+| `poweroff` i `shutdown` działały przez LoRa | Uśpienie bez wybudzenia | Zablokowane |
+| `/prefs.json` i lista dostępu nadpisywane w miejscu | Zanik prądu w trakcie zapisu kasował hasło administratora i profil radia | Nowy plik zastępuje stary dopiero po pełnym zapisie |
+| Uszkodzony SPIFFS lub brak tożsamości | Trwała awaria | Kopia w NVS, odtworzenie plików, w razie potrzeby format. Wymaga wcześniejszej godziny poprawnej pracy rc10 |
+| Zmiana Wi-Fi tylko z sieci SQ6RT-Solar | Wymiana routera wymagała obecności przy stacji | Zmiana z panelu w domowej sieci. Po 45 s bez połączenia powrót do poprzedniej sieci, potem własny AP |
+| Trzy błędy sterownika Wi-Fi wyłączały je na stałe, także w trybie bez limitu | Brak panelu | Ponowienie po 10 min |
+| OTA zatwierdzane po samym sprawdzeniu radia | Wersja z zepsutym Wi-Fi zostawała na stałe | Obraz wgrany przez domowe Wi-Fi musi w 10 min wrócić do tej sieci, inaczej wraca poprzedni |
+| Niedokończone `region load` przechwytywało kolejne polecenia | `svc` przez LoRa bez skutku | `svc` przerywa wczytywanie |
+| Po zaniku zasilania zegar wracał do 2024 r. | Inne węzły odrzucały ogłoszenia do czasu NTP | Ostatnia godzina z pamięci trwałej |
+| `set radio`, `tempradio`, `sensor set` z długim argumentem | Przepełnienie bufora 132 B | Odrzucane powyżej 120 znaków |
+
+## Nowe funkcje
+
+- Panel → Serwis → **Konsola stacji**: polecenia MeshCore i `svc`, restart, poprzednia wersja firmware.
+- `svc rollback` przez LoRa, dla administratora. Uruchamia obraz z drugiej partycji po sprawdzeniu jego sumy.
+- Po każdym starcie Wi-Fi działa 10 min, także bez autostartu. Wyjątek to restart z powodu spadku napięcia.
+- Połączenie z routerem odnawiane co 6 h bezczynności panelu. Restart po 6 h bez odbioru, jeśli wcześniej coś odebrano, oraz po 10 min bardzo małej ilości wolnej pamięci.
+- INA3221: domyślnie R100 na trzech kanałach. Zapisane 50 mΩ jest raz zamieniane na 100 mΩ z zachowaniem znaku. Inne wartości zostają. Zmiana skali zaczyna nową historię energii.
+
+## Czego panel celowo nie robi
+
+Odczyt klucza prywatnego, kasowanie pamięci, `region load`, `clkreboot`, `svc keys`, `svc setup` i `svc pair` są niedostępne z WWW.
+
+## Pozostałe ograniczenia
+
+- HTTP bez szyfrowania. Panel tylko w zaufanej sieci lub przez VPN. Nie przekierowuj portu 80 do internetu.
+- Duże żądanie HTTP z sieci lokalnej zajmuje pamięć jeszcze przed logowaniem.
+- Wolny odbiorca strony może na kilka sekund wstrzymać obsługę radia.
+- Zawieszenia sprzętu, uszkodzonej anteny, E22P lub zasilania nie naprawi oprogramowanie.
+- Kopia w NVS leży w tej samej kości flash i zawiera klucz prywatny. Nie udostępniaj zrzutów pamięci.
+- `flash_usb.py`, START.txt i narzędzie `tools/mac-ota` opisują rc6 i H5.

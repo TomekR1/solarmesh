@@ -15,7 +15,7 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: pip install platformio==6.2.0 zopfli==0.2.3.post1 paho-mqtt==2.1.0 tzdata
+      - run: pip install requests platformio==6.2.0 zopfli==0.2.3.post1 paho-mqtt==2.1.0 tzdata
       - run: npm ci
       - run: python makepanel.py
       - name: Build
@@ -33,7 +33,7 @@ jobs:
       - name: Collect
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
+          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && cp SolarMesh-rc10-OTA.command out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: {name: solarmesh, path: out, if-no-files-found: error}

@@ -1,3 +1,8 @@
+# SolarMesh 6.6-rc10
+
+Wersja do testu. Zmiany, wyniki i ograniczenia opisuje [AUDYT-rc10.md](AUDYT-rc10.md). Kompilacja i testy
+uruchamiają się w GitHub Actions, plik `firmware.bin` jest w artefakcie `solarmesh`. Dalsza część dotyczy rc6.
+
 # SolarMesh 6.6-rc6
 
 W trybie SQ6RT-Solar wybierz Serwis → Domowe Wi-Fi → Szukaj sieci.
