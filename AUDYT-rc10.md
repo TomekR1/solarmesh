@@ -40,3 +40,10 @@ Odczyt klucza prywatnego, kasowanie pamięci, `region load`, `clkreboot`, `svc k
 - Zawieszenia sprzętu, uszkodzonej anteny, E22P lub zasilania nie naprawi oprogramowanie.
 - Kopia w NVS leży w tej samej kości flash i zawiera klucz prywatny. Nie udostępniaj zrzutów pamięci.
 - `flash_usb.py`, START.txt i narzędzie `tools/mac-ota` opisują rc6 i H5.
+
+## Dodatek rc11 · przerwana aktualizacja
+
+Panel trzymał jedno wyzwanie logowania dla wszystkich klientów. Druga karta lub restart ESP unieważniały je i
+trwające wgrywanie kończyło się prośbą o logowanie. rc11 utrzymuje wyzwanie do restartu, a klientowi ze starym
+każe powtórzyć żądanie bez pytania o hasło (`stale=true`). Klient dla Maca loguje się ponownie sam, także na
+starszych wersjach, i zaczyna zapis od nowa, jeśli stacja się zrestartowała. Cztery restarty przerywają próbę.

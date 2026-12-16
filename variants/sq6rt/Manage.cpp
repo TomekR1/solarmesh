@@ -42,6 +42,24 @@ class SolarServer : public WebServer {
     WebServer::handleClient();
   }
   bool listening() { return bool(_server); }
+  // WebServer keeps one nonce for everybody and replaces it on every 401. A
+  // second tab or a reboot then logged out a running upload. Keep the nonce and
+  // tell a client with an old one to repeat silently with the same password.
+  bool staleLogin() {
+    String auth=header("Authorization");
+    return auth.startsWith("Digest") && _extractParam(auth,"nonce=\"",'"')!=_snonce;
+  }
+  void challenge() {
+    const bool stale=staleLogin();
+    if (!_snonce.length()) {
+      _srealm="SQ6RT";
+      _snonce=_getRandomHexString();
+      _sopaque=_getRandomHexString();
+    }
+    sendHeader("WWW-Authenticate",String("Digest realm=\"")+_srealm+"\", qop=\"auth\", nonce=\""+_snonce+
+      "\", opaque=\""+_sopaque+(stale?"\", stale=true":"\""));
+    send(401,"text/plain","Zaloguj sie");
+  }
   void shutdown() { _currentClient.stop(); stop(); }
 };
 SolarServer web;
@@ -189,7 +207,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc10|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc11|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -263,7 +281,7 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc10%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc11%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0);
@@ -362,8 +380,8 @@ void consoleCommand(char *cmd, char *reply) {
 bool allowed() {
   if (!webKey.length() || !web.authenticate("admin",webKey.c_str())) {
     // Only navigation may open a browser prompt. Polls must not cancel it.
-    if(web.uri()=="/" || web.uri()=="/index.html" || web.uri()=="/backup")
-      web.requestAuthentication(DIGEST_AUTH,"SQ6RT");
+    if(web.uri()=="/" || web.uri()=="/index.html" || web.uri()=="/backup" || web.staleLogin())
+      web.challenge();
     else web.send(403,"text/plain","Zaloguj się ponownie");
     return false;
   }
@@ -653,7 +671,7 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc10 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc11 %s",radioInfo());return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}
   if (!strcmp(cmd,"status")) {

@@ -27,7 +27,7 @@ class Panel(BaseHTTPRequestHandler):
             return self.answer()
         if state.done:
             state.boots+=1
-            return self.answer('6.6-rc10|a0000002|'+elf+'|'+('pending' if state.boots==1 else 'ready')+'|72|17|')
+            return self.answer('6.6-rc11|a0000002|'+elf+'|'+('pending' if state.boots==1 else 'ready')+'|72|17|')
         return self.answer('6.6-rc6H2|a0000001|'+'1'*64+'|ready|72|16|')
     def do_POST(self):
         u=urlsplit(self.path);q=parse_qs(u.query)
@@ -92,4 +92,43 @@ class Broken:
 with patch('time.sleep',lambda s:None),contextlib.redirect_stdout(io.StringIO()):
     try:m['transfer'](Broken(),data,sha);raise AssertionError()
     except m['Stop'] as e:assert 'Sesja' in str(e)
+# A second tab takes the login away, then the station reboots during the upload.
+class Shared(BaseHTTPRequestHandler):
+    nonce=1;boot=1;pos=0;sid=70;hits=0;loops=False;restarts=0
+    def log_message(self,*a):pass
+    def reply(self,body='',code=200,head=False):
+        self.send_response(code)
+        if head:self.send_header('WWW-Authenticate',f'Digest realm="SQ6RT", qop="auth", nonce="n{Shared.nonce}", opaque="x"')
+        self.send_header('Content-Length',str(len(str(body))));self.end_headers();self.wfile.write(str(body).encode())
+    def ok(self):return f'nonce="n{Shared.nonce}"' in self.headers.get('Authorization','')
+    def do_GET(self):
+        if not self.ok():
+            if self.path=='/':Shared.nonce+=1;return self.reply('',401,True)
+            return self.reply('',403)
+        self.reply('' if self.path=='/' else f'6.6-rc6H2|{Shared.boot:08x}|'+'1'*64+'|ready|72|16|')
+    def do_POST(self):
+        body=self.rfile.read(int(self.headers['Content-Length']));S=Shared;S.hits+=1
+        if S.hits in (40,41,90):S.nonce+=1
+        if S.hits==200 or (S.loops and S.hits%50==0):S.nonce+=1;S.boot+=1;S.pos=0;S.sid=0;S.restarts+=1
+        if not self.ok():return self.reply('',403)
+        u=urlsplit(self.path);q=parse_qs(u.query)
+        if u.path=='/ota/start':
+            S.sid=S.sid or 70+S.boot;return self.reply(f'{S.sid}|{S.pos}')
+        if not S.sid or q['sid']!=[str(S.sid)]:return self.reply('',409)
+        if 'finish' in q:assert S.pos==len(data);return self.reply('OK|4000')
+        assert q['pos']==[str(S.pos)] and base64.b64decode(body)==data[S.pos:S.pos+1536]
+        S.pos=min(len(data),S.pos+1536);self.reply(S.pos)
+for loops in (False,True):
+    Shared.hits=Shared.pos=Shared.restarts=0;Shared.sid=70;Shared.loops=loops
+    with HTTPServer(('127.0.0.1',0),Shared) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        roof=m['Roof']('http://127.0.0.1:'+str(server.server_port))
+        with patch('time.sleep',lambda s:None),contextlib.redirect_stdout(io.StringIO()) as text:
+            roof.authorize('local-mock');roof.started=roof.boot().nonce
+            try:
+                assert m['transfer'](roof,data,sha) and not loops
+                assert Shared.restarts==1 and roof.logins>=4
+            except m['Stop'] as e:assert loops and '4 razy' in str(e),e
+        server.shutdown()
+print('PASS upload survives a stolen login and one reboot, repeated reboots are reported')
 print('PASS Mac packaged image, HTTP loopback, offline, slow and intermittent preflight, recovery after missed probes, Digest challenge, resume, lost request, lost ACK and status, SID change, lost finish, one finalization, new login, slot and ELF verification')

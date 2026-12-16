@@ -464,7 +464,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <article><h2>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
 <article class="wide" id="update">
-<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc10</span></div>
+<div class="row"><div><div class="eyebrow">ESP32-C3　/　OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc11</span></div>
 <div class="row"><input aria-label="Aplikacja ESP32-C3" id="file" type="file" accept=".bin"><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
 <p>Wybierz obraz aplikacji <code>.bin</code>. Porównaj SHA-256 z wydaniem. Potwierdź aktualizację w tym panelu.</p>
 <code id="approval" hidden></code>
@@ -476,7 +476,7 @@ input,select{font-size:16px}.heroData{padding:20px 16px 14px}.signal{font-size:c
 <p role="status" id="otaText">Po aktualizacji panel spróbuje połączyć się ponownie. Pozostaw tę kartę otwartą.</p>
 <button id="retryBoot" hidden>Sprawdź połączenie ponownie</button></div></article>
 </section>
-<footer><span>SolarMesh 6.6-rc10 · ESP32-C3</span><span id="updated"></span></footer>
+<footer><span>SolarMesh 6.6-rc11 · ESP32-C3</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -947,7 +947,7 @@ el('report66').onclick=()=>{
 };
 function snapshot66(d){
  const values=(...indices)=>indices.map(i=>d[i]??'—').join(' / ');
- const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc10 · ESP32-C3',new Date().toISOString(),
+ const rows=[el('scene')?'DEMO · dane symulowane':'SolarMesh 6.6-rc11 · ESP32-C3',new Date().toISOString(),
   'Czas pracy [s] '+values(0),'Reset [kod] '+values(60),'Start RF  '+values(55),
   'Radio  '+(el('rescue').hidden?'aktywne':el('reason').textContent),
   'RX / TX / FWD  '+values(30,31,1),'RSSI / SNR / szum  '+(+d[27]<0?'—':values(8,9,10)),

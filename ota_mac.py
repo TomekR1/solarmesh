@@ -5,18 +5,28 @@ from pathlib import Path
 from typing import NamedTuple
 with warnings.catch_warnings():
     warnings.filterwarnings('ignore', message='urllib3 v2 only supports OpenSSL.*')
-    import requests
+    try:
+        import requests
+    except ImportError:
+        import os
+        other=Path.home()/'Heltec-Instalacja/venv/bin/python'
+        if not other.is_file() or sys.executable==str(other):
+            raise SystemExit('Brak modułu requests dla Pythona. Nic nie wykonano.')
+        os.execv(str(other),[str(other)]+sys.argv)
     from requests.auth import HTTPDigestAuth
 
 SHA = ''
 IMAGE = b''
 STEP = 1536
-VERSION = '6.6-rc10'
+VERSION = '6.6-rc11'
 
 class Stop(Exception):
     pass
 
 class Lost(Exception):
+    pass
+
+class Restarted(Exception):
     pass
 
 class Boot(NamedTuple):
@@ -31,7 +41,7 @@ def check_image(data, sha):
             data[0]!=233 or data[12:14]!=bytes([5,0]) or data[32:36]!=bytes.fromhex('3254cdab')
             or data[23]!=1 or hashlib.sha256(data[:-32]).digest()!=data[-32:]
             or b'SQ6RT Solar' not in data or b'E22P OK' not in data or VERSION.encode() not in data):
-        raise Stop('Błędny plik lub suma kontrolna aplikacji rc10.')
+        raise Stop('Błędny plik lub suma kontrolna aplikacji rc11.')
     return data[176:208].hex()
 
 def pack(src, dst):
@@ -43,7 +53,7 @@ def pack(src, dst):
     script=script.replace("IMAGE = b''",'IMAGE = b"""\n'+payload+'"""',1)
     Path(dst).write_text(script)
     Path(dst).chmod(0o755)
-    print('rc10 SHA-256',sha)
+    print('rc11 SHA-256',sha)
 
 def retry(label, call):
     until=time.monotonic()+150
@@ -59,6 +69,8 @@ def retry(label, call):
 class Roof:
     def __init__(self, base):
         self.base=base
+        self.started=None
+        self.logins=0
         self.http=requests.Session()
         self.http.trust_env=False
         self.http.headers.update({'Connection':'close','Cache-Control':'no-store'})
@@ -85,11 +97,21 @@ class Roof:
         retry('Logowanie do panelu',start)
     def call(self,path,body=None):
         r=self.raw(path,body)
-        if r.status_code==403 and path=='/boot' and self.http.auth:
-            # After a reboot the panel issues a new Digest challenge on its home page.
+        for _ in range(3):
+            if r.status_code not in (401,403) or not self.http.auth:
+                break
+            # Another browser tab or a reboot replaced the only login challenge of
+            # the panel. The refused request was not processed, so repeat it.
+            self.logins+=1
+            if self.logins>60:
+                raise Stop('Inne urządzenie stale otwiera panel. Zamknij panel w telefonie i na innych komputerach.')
             self.http.auth=HTTPDigestAuth('admin',self.http.auth.password)
             self.login()
-            r=self.raw(path)
+            if path!='/boot' and self.started:
+                now=self.boot()
+                if now.nonce!=self.started:
+                    raise Restarted()
+            r=self.raw(path,body)
         if r.status_code==409:
             raise Stop('Stacja odmówiła kontynuacji (409). Sprawdź rozruch i sesję OTA. Inna sesja wygasa po 5 min bezczynności.')
         if r.status_code in (401,403):
@@ -106,6 +128,18 @@ class Roof:
         return Boot(*fields[:4],int(fields[5]))
 
 def transfer(roof,data,sha):
+    for n in range(4):
+        try:
+            return send(roof,data,sha)
+        except Restarted:
+            if n==3:
+                raise Stop('Stacja zrestartowała się 4 razy w trakcie zapisu. Sprawdź zasilanie i akumulator. Działa na niej poprzednia wersja.')
+            print('\nStacja zrestartowała się w trakcie zapisu. Zaczynam zapis od początku.')
+            time.sleep(20)
+            now=retry('Odczyt stacji po restarcie',roof.boot)
+            roof.started=now.nonce
+
+def send(roof,data,sha):
     total=len(data)
     sid=None
     def position():
@@ -118,6 +152,10 @@ def transfer(roof,data,sha):
             raise Stop('Sesja lub pozycja zapisu zmieniła się. Sprawdź stan stacji.')
         sid=key
         return pos
+    def reset():
+        # A lost answer may hide a reboot. Only a changed boot id proves it.
+        started=getattr(roof,'started',None)
+        return started and retry('Odczyt stacji',roof.boot).nonce!=started
     i=retry('Otwarcie sesji OTA',position)
     fails=0
     while i<total:
@@ -129,6 +167,8 @@ def transfer(roof,data,sha):
         except Lost:
             print(f'\nUtracono odpowiedź. Sprawdzam pozycję zapisu po {i} B.')
             time.sleep(1)
+            if reset():
+                raise Restarted()
             pos=retry('Odczyt pozycji',position)
             if pos==i:
                 fails+=1
@@ -160,9 +200,9 @@ def verify(roof,old,elf):
                 if b.slot==old.slot or b.elf!=elf or b.version!=VERSION:
                     raise Stop('Uruchomił się inny obraz lub poprzednia partycja. Sprawdź stan dachu.')
                 if b.state=='fault':
-                    raise Stop('rc10 wystartował, ale stacja zgłasza błąd radia.')
+                    raise Stop('rc11 wystartował, ale stacja zgłasza błąd radia.')
                 if b.state=='ready':
-                    print('Gotowe. Potwierdzono rc10, nową partycję i gotowość radia.')
+                    print('Gotowe. Potwierdzono rc11, nową partycję i gotowość radia.')
                     return
         except Lost:
             pass
@@ -200,7 +240,7 @@ def connectivity(roof,wait=300):
 def run():
     data=zlib.decompress(base64.b64decode(IMAGE))
     elf=check_image(data,SHA)
-    print('SolarMesh rc10 · SQ6RT C3 E22P · przez Wi-Fi\nZamknij karty panelu na czas aktualizacji. Użyj zaufanej sieci lokalnej.')
+    print('SolarMesh rc11 · SQ6RT C3 E22P · przez Wi-Fi\nZamknij karty panelu na czas aktualizacji. Użyj zaufanej sieci lokalnej.')
     ip=ipaddress.IPv4Address(input('Adres IP z svc status [192.168.0.111] → ').strip() or '192.168.0.111')
     if not any(ip in ipaddress.ip_network(n) for n in ('192.168.0.0/16','10.0.0.0/8','172.16.0.0/12')):
         raise Stop('Wymagany jest lokalny adres IPv4 stacji.')
@@ -208,18 +248,20 @@ def run():
     connectivity(roof)
     if not sys.stdin.isatty():
         raise Stop('Otwórz aktualizator w Terminalu.')
+    print('Nie otwieraj panelu w przeglądarce ani w telefonie do końca aktualizacji.')
     roof.authorize(getpass.getpass('Hasło WWW użytkownika admin (ukryte) → '))
     old=retry('Odczyt wersji',roof.boot)
     print('Na stacji',old.version,'·',old.state)
     if old.elf==elf:
-        print('rc10 jest już uruchomiony. Bez ponownego zapisu.' if old.state=='ready' else 'Obraz rc10 działa, ale radio nie potwierdziło gotowości. Sprawdź stan stacji.')
+        print('rc11 jest już uruchomiony. Bez ponownego zapisu.' if old.state=='ready' else 'Obraz rc11 działa, ale radio nie potwierdziło gotowości. Sprawdź stan stacji.')
         return
     if old.state!='ready' or not re.match(r'6\.6-rc\d',old.version):
         raise Stop('Nie rozpoczęto zapisu. Sprawdź gotowość i wersję stacji.')
     print('Obraz',VERSION,'· SHA-256',SHA)
-    if input('Wgrać rc10 na '+str(ip)+' i uruchomić stację ponownie? Wpisz TAK → ').strip()!='TAK':
+    if input('Wgrać rc11 na '+str(ip)+' i uruchomić stację ponownie? Wpisz TAK → ').strip()!='TAK':
         print('Anulowano przed zapisem.')
         return
+    roof.started=old.nonce
     transfer(roof,data,SHA)
     verify(roof,old,elf)
 
