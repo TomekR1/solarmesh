@@ -313,6 +313,20 @@ struct FirmwareUpload {
   }
 } ota;
 
+void status(char *reply) {
+  IPAddress ip(0,0,0,0);
+  if (accessPoint()) ip=WiFi.softAPIP();
+  if (station() && WiFi.isConnected()) ip=WiFi.localIP();
+  snprintf(reply, 150, "WiFi=%s BLE=%d left=%lus heap=%u",
+    ip.toString().c_str(), result!=nullptr,
+    current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
+    unsigned(ESP.getFreeHeap()));
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc14%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
+    accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
+    ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
+    (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
+}
+
 bool nextLevel(int from) {
   for (int i=from;i<3;i++) if (!(badLevels&(1u<<i))) {wifiLevel=i;probeAt=millis();return true;}
   return false;
@@ -368,20 +382,6 @@ void linkReport(char *reply) {
   for (int i=0;i<3;i++) {if (score[i]<0) strcpy(part[i],"-");else snprintf(part[i],8,"%d/12",score[i]);}
   snprintf(reply,150,"RSSI %d dBm | 8 dBm %s | 13 dBm %s | 18 dBm %s | TX %d dBm%s",
     station()&&webIP?int(WiFi.RSSI()):0,part[0],part[1],part[2],wifiLevels[wifiLevel]/4,tuning?" (pomiar)":"");
-}
-
-void status(char *reply) {
-  IPAddress ip(0,0,0,0);
-  if (accessPoint()) ip=WiFi.softAPIP();
-  if (station() && WiFi.isConnected()) ip=WiFi.localIP();
-  snprintf(reply, 150, "WiFi=%s BLE=%d left=%lus heap=%u",
-    ip.toString().c_str(), result!=nullptr,
-    current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
-    unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc14%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
-    accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
-    ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
-    (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
 }
 
 class Incoming : public NimBLECharacteristicCallbacks {

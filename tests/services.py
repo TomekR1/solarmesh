@@ -106,7 +106,7 @@ void localCommand(const char*,char*){}
 uint32_t bootNonce;
 bool resumeSet;
 void finishResume();
-'''+section('bool nextLevel(int from)','void status(char')+section('void removeResume()','bool allowed();')+section('void resumeAfterUpdate()','void serviceEvent(')+section('void stopBLE()', 'bool beginBLE()')+r'''
+'''+section('bool nextLevel(int from)','class Incoming :')+section('void removeResume()','bool allowed();')+section('void resumeAfterUpdate()','void serviceEvent(')+section('void stopBLE()', 'bool beginBLE()')+r'''
 bool beginBLE(){
  if(!inbox)return false;
  assert(!NimBLEDevice::active);NimBLEDevice::active=true;result=&out;++bleInits;return bleOK;
