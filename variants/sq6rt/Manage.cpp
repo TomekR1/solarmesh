@@ -247,7 +247,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc14|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc15|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -321,7 +321,7 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc14%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc15%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
@@ -380,8 +380,8 @@ void linkCare(bool online) {
 void linkReport(char *reply) {
   char part[3][8];
   for (int i=0;i<3;i++) {if (score[i]<0) strcpy(part[i],"-");else snprintf(part[i],8,"%d/12",score[i]);}
-  snprintf(reply,150,"RSSI %d dBm | 8 dBm %s | 13 dBm %s | 18 dBm %s | TX %d dBm%s",
-    station()&&webIP?int(WiFi.RSSI()):0,part[0],part[1],part[2],wifiLevels[wifiLevel]/4,tuning?" (pomiar)":"");
+  snprintf(reply,150,"RSSI %d dBm | kanal %d | AP %s | 8 dBm %s | 13 dBm %s | 18 dBm %s | TX %d dBm%s",
+    station()&&webIP?int(WiFi.RSSI()):0,int(WiFi.channel()),WiFi.BSSIDstr().c_str(),part[0],part[1],part[2],wifiLevels[wifiLevel]/4,tuning?" (pomiar)":"");
 }
 
 class Incoming : public NimBLECharacteristicCallbacks {
@@ -769,7 +769,7 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc14 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc15 %s",radioInfo());return true;}
   if (!strcmp(cmd,"link")) {linkReport(reply);return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}
@@ -952,6 +952,10 @@ void serviceLoop() {
       if(ok) {
         WiFi.setSleep(true);
         WiFi.setAutoReconnect(true);
+        // The default stops at the first transmitter with this name. With a
+        // second router or repeater in the house that was often the far one.
+        WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+        WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
         wifiLevel=wifiBest;levelAt=millis();wifiPower();
         if(!station() || !WiFi.isConnected()) WiFi.begin(config.ssid,config.password);
       }

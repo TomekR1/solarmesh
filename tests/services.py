@@ -38,7 +38,7 @@ uint32_t netif_ip4_addr(Net*n){return n->ip;}
 uint32_t ip4_addr_get_u32(uint32_t n){return n;}
 void etharp_gratuitous(Net*){++adverts;}
 void tcpip_try_callback(void(*fn)(void*),void*ptr){fn(ptr);}
-enum{WIFI_OFF,WIFI_STA,WIFI_AP};
+enum{WIFI_OFF,WIFI_STA,WIFI_AP};enum{WIFI_FAST_SCAN,WIFI_ALL_CHANNEL_SCAN};enum{WIFI_CONNECT_AP_BY_SIGNAL};
 struct {
  int state=0;uint32_t ip=0;bool sleep=false;
  unsigned rejoins=0;
@@ -52,7 +52,9 @@ struct {
  uint32_t localIP(){return ip;}
  uint32_t softAPIP(){return 44;}
  bool softAP(const char*,const char*){return apOK;}
- void begin(const char* s,const char*){joined=*s;}
+ int scanMethod=0,sortMethod=-1;void setScanMethod(int m){scanMethod=m;}void setSortMethod(int m){sortMethod=m;}
+ int channel(){return 6;}String BSSIDstr(){return "AA:BB:CC:DD:EE:FF";}
+ void begin(const char* s,const char*){assert(scanMethod==1&&sortMethod==0);joined=*s;}
  int rssi=-60;int RSSI(){return rssi;}uint32_t gatewayIP(){return 1;}
 }WiFi;
 void roofMark(const char*){}

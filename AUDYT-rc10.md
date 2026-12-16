@@ -77,3 +77,8 @@ Pomiar na stacji 2026-12-16: RSSI −86 dBm, 4 restarty watchdoga w dzienniku, o
 - Router, który przestał odpowiadać, wywołuje ponowne połączenie po około 3 minutach.
 - Po restarcie watchdoga dziennik podaje miejsce zatrzymania (`stop ...`).
 - Ochrona przed błędnym restartem `RX silent` w pierwszych 6 godzinach pracy.
+
+## Dodatek rc15 · wybór nadajnika Wi-Fi
+
+- Stacja skanuje wszystkie kanały i łączy się z najsilniejszym nadajnikiem o zapisanej nazwie. Wcześniej brała pierwszy znaleziony.
+- `svc link` podaje kanał i adres (BSSID) nadajnika, z którym stacja jest połączona.
