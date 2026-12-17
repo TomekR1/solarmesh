@@ -102,3 +102,9 @@ Pomiar 2026-12-16: INA3221 ginie w sekundzie nadawania, zegar procesora cofa si�
 ## Dodatek rc18 · granica mocy działa od startu
 
 Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 ich nie ograniczała: przy starcie i z suwaka panelu moc była ustawiana z pominięciem granicy, więc zapis pokazywał 0 dBm. Teraz każda droga do nadajnika przechodzi przez granicę.
+
+## Dodatek rc19 · logowanie z telefonu
+
+- Panel po stronie telefonu pokazywał „Wymagane logowanie” po jednej odmowie (403). Przeglądarka, która wysyła dane logowania dopiero na wezwanie, nigdy go nie dostawała, bo stacja wzywała tylko przy otwarciu strony. Teraz panel powtarza odrzucone zapytanie raz z nagłówkiem `X-Login`, a stacja odpowiada wtedy wezwaniem, które przeglądarka załatwia sama.
+- Identyfikator logowania przetrwa reset układu (pamięć RTC). Po odłączeniu zasilania powstaje nowy.
+- Dziennik rc18 z 12,8 h: 28 resetów, wszystkie INT_WDT, wszystkie w trakcie nadawania, przy 10 dBm. 522 zaniki INA, wszystkie do 2 s od nadawania. 5 V bez zapaści. Przyczyna sprzętowa pozostaje.

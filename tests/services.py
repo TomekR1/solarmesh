@@ -13,6 +13,7 @@ code=r'''
 #include <atomic>
 #include <deque>
 using String=std::string;
+#define RTC_NOINIT_ATTR
 uint32_t t=5000;
 uint32_t millis(){return t;}
 void delay(unsigned n){t+=n;}

@@ -263,10 +263,10 @@ static void flightBoot(int why) {
     strncpy(where,place,11);where[11]=0;
     for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
     const bool air=(onAir&0xffffff00u)==onAirMagic;
-    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc18 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc19 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
       name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
       (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
-  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc18 no trace",name);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc19 no trace",name);
   memset(&trace,0,sizeof(trace));
   trace.magic=traceMagic;
   WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {

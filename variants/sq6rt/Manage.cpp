@@ -22,6 +22,15 @@ extern MyMesh the_mesh;
 namespace {
 constexpr uint32_t windowMs = 3600000;
 constexpr uint32_t otaIdleMs = 300000;
+// The login challenge outlives a watchdog reset. A new one after every start
+// threw phones out of the panel, as they do not repeat the login by themselves.
+RTC_NOINIT_ATTR struct LoginSeed {uint32_t magic;char nonce[33],opaque[33];uint32_t sum;} loginSeed;
+static uint32_t loginSum() {
+  uint32_t h=2166136261u;
+  for (char c:loginSeed.nonce) h=(h^uint8_t(c))*16777619u;
+  for (char c:loginSeed.opaque) h=(h^uint8_t(c))*16777619u;
+  return h;
+}
 enum Mode { Off, Wifi, AP, Bluetooth, Both, Rescue };
 uint8_t wifiPolicy=3;
 constexpr uint8_t minutes[]={5,15,30,60,0};
@@ -59,17 +68,28 @@ class SolarServer : public WebServer {
   // WebServer keeps one nonce for everybody and replaces it on every 401. A
   // second tab or a reboot then logged out a running upload. Keep the nonce and
   // tell a client with an old one to repeat silently with the same password.
+  void resumeLogin() {
+    if (_snonce.length()) return;
+    constexpr uint32_t magic=0x53513139;
+    if (loginSeed.magic!=magic || loginSeed.sum!=loginSum() || loginSeed.nonce[32] || loginSeed.opaque[32] ||
+        strlen(loginSeed.nonce)!=32 || strlen(loginSeed.opaque)!=32) {
+      memset(&loginSeed,0,sizeof(loginSeed));
+      strncpy(loginSeed.nonce,_getRandomHexString().c_str(),32);
+      strncpy(loginSeed.opaque,_getRandomHexString().c_str(),32);
+      loginSeed.sum=loginSum();
+      loginSeed.magic=magic;
+    }
+    _srealm="SQ6RT";
+    _snonce=loginSeed.nonce;
+    _sopaque=loginSeed.opaque;
+  }
   bool staleLogin() {
     String auth=header("Authorization");
     return auth.startsWith("Digest") && _extractParam(auth,"nonce=\"",'"')!=_snonce;
   }
   void challenge() {
     const bool stale=staleLogin();
-    if (!_snonce.length()) {
-      _srealm="SQ6RT";
-      _snonce=_getRandomHexString();
-      _sopaque=_getRandomHexString();
-    }
+    resumeLogin();
     sendHeader("WWW-Authenticate",String("Digest realm=\"")+_srealm+"\", qop=\"auth\", nonce=\""+_snonce+
       "\", opaque=\""+_sopaque+(stale?"\", stale=true":"\""));
     send(401,"text/plain","Zaloguj sie");
@@ -247,7 +267,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc18|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc19|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -321,7 +341,7 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc18%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc19%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
@@ -475,9 +495,12 @@ void consoleCommand(char *cmd, char *reply) {
 }
 
 bool allowed() {
+  web.resumeLogin();
   if (!webKey.length() || !web.authenticate("admin",webKey.c_str())) {
     // Only navigation may open a browser prompt. Polls must not cancel it.
-    if(web.uri()=="/" || web.uri()=="/index.html" || web.uri()=="/backup" || web.staleLogin())
+    // After a refusal the panel repeats the request once with X-Login: a browser
+    // that sends its login only when asked, as phones do, then answers silently.
+    if(web.uri()=="/" || web.uri()=="/index.html" || web.uri()=="/backup" || web.staleLogin() || web.header("X-Login")=="1")
       web.challenge();
     else web.send(403,"text/plain","Zaloguj się ponownie");
     return false;
@@ -527,8 +550,8 @@ static void wifiList(){
 
 void setupRoutes() {
   web.on("/wifi-list",HTTP_POST,wifiList);
-  const char *headers[] = {"X-SQ6RT"};
-  web.collectHeaders(headers,1);
+  const char *headers[] = {"X-SQ6RT","X-Login"};
+  web.collectHeaders(headers,2);
   auto home=[](){
     if (!allowed()) return;
     if (current==Wifi) wakeSTA();
@@ -769,7 +792,7 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc18 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc19 %s",radioInfo());return true;}
   if (!strncmp(cmd,"txmax",5) && (!cmd[5] || cmd[5]==' ')) {roofTxMax(cmd[5]?cmd+6:"",reply);return true;}
   if (!strcmp(cmd,"link")) {linkReport(reply);return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
