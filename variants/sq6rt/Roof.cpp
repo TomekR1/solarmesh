@@ -233,6 +233,7 @@ void flightIna(int state) {
     flight.add(false,millis(),flightClock(),"INA BACK after=%lums",(unsigned long)(millis()-since));
   }
 }
+void roofNote(const char *text) {flight.add(true,millis(),flightClock(),"%s",text);}
 void flightSample() {
   const float v=rails[2].v,ma=rails[2].ma;
   if (!low5 || v<low5) low5=v;
@@ -263,10 +264,10 @@ static void flightBoot(int why) {
     strncpy(where,place,11);where[11]=0;
     for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
     const bool air=(onAir&0xffffff00u)==onAirMagic;
-    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc19 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc20 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
       name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
       (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
-  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc19 no trace",name);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc20 no trace",name);
   memset(&trace,0,sizeof(trace));
   trace.magic=traceMagic;
   WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {
@@ -896,8 +897,11 @@ void roofWeb(){
     if(fp){
       static char part[512];
       size_t n;
-      bool ok=body.reserve(6100) && !fseek(fp,from,SEEK_SET);
-      while(ok && body.length()<6000 && (n=fread(part,1,min(sizeof(part),size_t(6000-body.length())),fp))) ok=body.concat(part,n);
+      // Past the end is an empty answer: the file may have been turned over.
+      fseek(fp,0,SEEK_END);
+      const bool more=from<ftell(fp);
+      bool ok=body.reserve(6100) && (!more || !fseek(fp,from,SEEK_SET));
+      while(ok && more && body.length()<6000 && (n=fread(part,1,min(sizeof(part),size_t(6000-body.length())),fp))) ok=body.concat(part,n);
       fclose(fp);
       if(!ok){web.send(503);return;}
     }

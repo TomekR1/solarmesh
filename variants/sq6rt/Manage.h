@@ -5,6 +5,7 @@ bool serviceActive();
 bool serviceUSB(const char *cmd, char *reply);
 bool serviceAdmin(const char *cmd, char *reply);
 void roofMark(const char *place);
+void roofNote(const char *text);   // one line in the flight log
 bool roofQuiet();
 int8_t roofTxLimit(int8_t dbm);
 void roofTx(bool on);

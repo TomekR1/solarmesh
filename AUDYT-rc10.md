@@ -108,3 +108,13 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 - Panel po stronie telefonu pokazywał „Wymagane logowanie” po jednej odmowie (403). Przeglądarka, która wysyła dane logowania dopiero na wezwanie, nigdy go nie dostawała, bo stacja wzywała tylko przy otwarciu strony. Teraz panel powtarza odrzucone zapytanie raz z nagłówkiem `X-Login`, a stacja odpowiada wtedy wezwaniem, które przeglądarka załatwia sama.
 - Identyfikator logowania przetrwa reset układu (pamięć RTC). Po odłączeniu zasilania powstaje nowy.
 - Dziennik rc18 z 12,8 h: 28 resetów, wszystkie INT_WDT, wszystkie w trakcie nadawania, przy 10 dBm. 522 zaniki INA, wszystkie do 2 s od nadawania. 5 V bez zapaści. Przyczyna sprzętowa pozostaje.
+
+## Dodatek rc20 · stacja znikała z sieci
+
+- Biblioteka Wi-Fi nie łączy się ponownie po przyczynach 34 (brak potwierdzeń) i 202 (odrzucone logowanie na słabym łączu). Ratował dopiero własny punkt dostępowy: 45 s czekania, 2 min poza siecią domową i od nowa. Teraz stacja sama ponawia co 14 s, a we własny punkt przechodzi po 5 min, jeśli sieć od startu już działała. Nowe, jeszcze niesprawdzone dane sieci: nadal 45 s.
+- Po godzinie bez sieci jeden restart (tylko „zawsze włączone”, bez trwającego wgrywania i bez właściciela w panelu).
+- Pomiar mocy Wi-Fi raz na start, nie po każdym zerwaniu. Powtarzany, gdy ruter przestaje odpowiadać.
+- `solar.local`: do 8 pytań na raz z kolejki, odpowiedź na pytanie o IPv6 (telefony czekały), ważność 120 s.
+- Panel: gdy cztery wolne odpowiedzi zajmą wszystkie miejsca, zawieszony klient jest usuwany po 8 s, nie 30 s.
+- `/log` za końcem pliku daje pustą odpowiedź zamiast błędu 503.
+- Dziennik zapisuje przejście na własny punkt i restart z powodu braku sieci.

@@ -29,7 +29,7 @@ template <class Client,unsigned Slots=4> class WebOut {
     return errno==EAGAIN || errno==EWOULDBLOCK || errno==ENOMEM || errno==ENOBUFS ? 0 : -1;
   }
  public:
-  static constexpr uint32_t giveUpMs=30000;
+  static constexpr uint32_t giveUpMs=30000,fullGiveUpMs=8000;
   static constexpr size_t queueLimit=24000;
   bool full() const {
     for (auto &b:box) if (!b.used) return false;
@@ -55,6 +55,8 @@ template <class Client,unsigned Slots=4> class WebOut {
   }
   void finish() {open=-1;}
   void pump(uint32_t now) {
+    // With every place taken nobody else gets the panel: give up sooner.
+    const uint32_t limit=full() ? fullGiveUpMs : giveUpMs;
     for (auto &b:box) {
       if (!b.used) continue;
       int r=0;
@@ -66,7 +68,7 @@ template <class Client,unsigned Slots=4> class WebOut {
         if (r>0) {b.flash+=r;b.left-=r;}
       }
       if (r>0) b.moved=now;
-      if (r<0 || (b.sent==b.size && !b.left) || now-b.moved>=giveUpMs) b.clear();
+      if (r<0 || (b.sent==b.size && !b.left) || now-b.moved>=limit) b.clear();
     }
   }
   void drop() {for (auto &b:box) if (b.used) b.clear();open=-1;}

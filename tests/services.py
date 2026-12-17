@@ -59,6 +59,7 @@ struct {
  int rssi=-60;int RSSI(){return rssi;}uint32_t gatewayIP(){return 1;}
 }WiFi;
 void roofMark(const char*){}
+unsigned notes;void roofNote(const char*){++notes;}
 extern int8_t txNow;
 // Replies out of 12 at 8, 13 and 18 dBm.
 struct {int at[3]={12,12,12};int last=-1;unsigned runs=0;
@@ -94,8 +95,9 @@ namespace NimBLEDevice {
  bool getInitialized(){return active;}
  void deinit(bool yes){assert(yes);active=false;++bleStops;}
 }
+bool scanning=false;
 '''+section('constexpr uint32_t windowMs','class SolarServer')+section('const char *fault =','bool credentials()')+r'''
-bool scanning=false;uint32_t scanAt;void finishScan(){scanning=false;}
+uint32_t scanAt;void finishScan(){scanning=false;}
 #define WIFI_SCAN_RUNNING -1
 std::deque<Request> queue;
 void xQueueReset(bool){queue.clear();}
@@ -129,7 +131,7 @@ int main(){
  web.bad=false;tick(1700);assert(!webIP);tick(300);assert(webIP==11);
  checks=0;for(int i=0;i<1000;i++)tick(0);assert(checks==4);
  WiFi.ip=15;tick(250);assert(webIP==15);
- WiFi.ip=0;tick(250);assert(!webIP&&wifiLosses==1);tick(44000);assert(station());
+ WiFi.ip=0;tick(250);assert(!webIP&&wifiLosses==1);tick(299000);assert(station()&&WiFi.rejoins);WiFi.rejoins=0;
  tick(1100);tick(1);assert(accessPoint()&&webIP==44);
  request(Both);assert(result&&station()&&WiFi.sleep);
  WiFi.ip=41;tick(250);assert(webIP==41);
@@ -210,7 +212,7 @@ int main(){
  iface.ip=141;tick(15000);assert(adverts==3);
  iface.link=false;iface.ip=140;tick(15000);assert(adverts==3);
  iface.link=true;tick(15000);assert(adverts==4);
- WiFi.ip=0;tick(46000);tick(5);assert(accessPoint()&&autoAP);
+ WiFi.ip=0;tick(46000);assert(station());tick(255000);tick(5);assert(accessPoint()&&autoAP);
  tick(100000);panelRequest();tick(111000);assert(accessPoint());
  scanning=true;scanAt=t;tick(9500);assert(accessPoint());scanning=false;
  ota.armed=true;ota.last=t;tick(120000);assert(accessPoint());
@@ -251,9 +253,9 @@ int main(){
  puts("PASS early svc wifi deferred to 30s idle, authenticated HTTP cancels it, only WiFi restarted when silent");
  // --- unattended operation ---
  tick(61000);spareSSID=true;policy=wifiPolicy=9;request(Wifi);assert(joined=='X');
- tick(45001);tick(1);assert(netSlot==1);tick(800);tick(1);assert(station()&&joined=='Y');
+ tick(300001);tick(1);assert(netSlot==1);tick(800);tick(1);assert(station()&&joined=='Y');
  WiFi.ip=161;tick(300);assert(webIP==161&&netSlot==1);
- WiFi.ip=0;tick(300);tick(45001);tick(800);tick(1);assert(accessPoint()&&autoAP&&!netSlot);
+ WiFi.ip=0;tick(300);tick(300001);tick(800);tick(1);assert(accessPoint()&&autoAP&&!netSlot);
  tick(120001);tick(800);tick(1);assert(station()&&joined=='X');WiFi.ip=162;tick(300);assert(webIP==162);
  netChanged=true;modeAfterPost=t;tick(900);assert(webIP==162);tick(200);assert(current==Off);tick(800);assert(station()&&joined=='X');
  WiFi.ip=163;tick(300);assert(webIP==163);spareSSID=false;
@@ -277,7 +279,7 @@ int main(){
  tick(598000);assert(station());tick(3000);tick(800);assert(current==Off);
  resumeAfterUpdate();tick(1000);WiFi.ip=167;tick(300);panelRequest();assert(!bootWindow);tick(700000);assert(station());request(Off);
  resetReason=ESP_RST_BROWNOUT;requested=Off;resumeAfterUpdate();assert(!bootWindow&&requested==Off);resetReason=1;
- saved=1;pending=true;resumeAfterUpdate();tick(1000);assert(!wifiProven());WiFi.ip=0;tick(46000);tick(800);tick(1);assert(accessPoint()&&webIP&&!wifiProven());
+ saved=1;pending=true;resumeAfterUpdate();tick(1000);assert(!wifiProven());goodNet[0]=false;WiFi.ip=0;tick(46000);tick(800);tick(1);assert(accessPoint()&&webIP&&!wifiProven());
  requestWifi("wifi",reply);tick(1000);WiFi.ip=168;tick(300);assert(wifiProven());pending=false;viaWifi=false;request(Off);
  puts("PASS 10 min session after every start, skipped after brown-out, OTA proof needs the home network and not the own AP");
  policy=wifiPolicy=2;requestWifi("wifi",reply);WiFi.ip=0;tick(1000);tick(1);assert(station()&&txNow==34);
@@ -305,6 +307,15 @@ int main(){
  requestWifi("wifi",reply);tick(1000);WiFi.ip=171;tick(300);
  int secs=0;for(;station()&&secs<9000;secs++){panelRequest();tick(1000);}assert(secs>5300&&secs<5500);tick(1000);request(Off);
  puts("PASS open panel is not cut off by the time limit, closed 2 min after the last request, one extra hour at most");
+ // A router that is gone: stay a client for 5 min, own AP for 2 min, again and
+ // again, one restart after an hour, none when the owner uses the own AP.
+ wifiPolicy=policy=9;tick(61000);requestWifi("wifi",reply);tick(1000);WiFi.ip=180;tick(300);assert(goodNet[0]&&webIP==180);
+ tick(400000);WiFi.ip=0;tick(300);unsigned kicks=WiFi.rejoins;int asClient=0,asAP=0,all=0;
+ for(;!restarts&&all<5000;all++){tick(1000);station()?++asClient:++asAP;}
+ assert(restarts==1&&all>3500&&all<3800&&asClient>2*asAP&&WiFi.rejoins>kicks+100&&notes);
+ restarts=0;rebootAt=0;lastOnline=t;goodNet[0]=false;for(int i=0;i<8000;i++)tick(1000);assert(!restarts);
+ request(Off);requestWifi("off",reply);tick(1000);
+ puts("PASS lost router: repeated attempts, five minutes before the own AP, one restart after 60 min");
  t=0xffffff00u;rebootAt=(t+4000)|1;tick(3900);assert(!restarts);tick(102);assert(restarts==1);
  puts("PASS: 5,15,30,60 min, always, autostart, OTA at timeout, 10000 BOTH/AP/OFF cycles, 4 link checks per 1000 ms, BLE failure & queue, WiFi loss, recovery, DHCP, AP failure, NVS, rescue, OTA resume, timeout, rollover and reboot");
 }

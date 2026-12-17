@@ -33,6 +33,8 @@ int main(){
   // Lost connection, all slots taken, memory limit.
   for(int i=4;i<8;i++){Client c=dial(i);assert(out.add(c,u(page),page.size(),true,t));out.finish();}
   assert(out.full());{Client c=dial(8);assert(!out.add(c,u(page),9,true,t));out.finish();}
+  net[4].window=net[6].window=net[7].window=9;out.pump(t);t+=7999;net[4].window=net[6].window=net[7].window=9;out.pump(t);assert(out.full());t+=1;out.pump(t);assert(!out.full()&&out.busy()==3);
+  {Client c=dial(5);assert(out.add(c,u(page),page.size(),true,t));out.finish();}
   net[5].dead=true;out.pump(t);assert(!out.full()&&out.busy()==3);out.drop();assert(!out.busy());
   {Client c=dial(9);assert(out.add(c,u(page),23000,false,t));assert(!out.add(c,u(page),2000,false,t));out.finish();}out.drop();
   puts("PASS: slow client does not block the loop, order of bytes, hanging and lost clients, full queue, timer wrap");

@@ -57,7 +57,7 @@ public:
       else break;
       if (pos+4>length) break;
       if (start+13<=length && !strncasecmp((const char*)q+start,"\005solar\005local",12) &&
-          !q[start+12] && !q[pos] && (q[pos+1]==1 || q[pos+1]==255) &&
+          !q[start+12] && !q[pos] && (q[pos+1]==1 || q[pos+1]==28 || q[pos+1]==255) &&
           !(q[pos+2]&127) && q[pos+3]==1) {
         matched=true;
         unicast=q[pos+2]&128;
@@ -77,23 +77,33 @@ public:
       if (!join(ip)) {lastFailure=millis();return;}
       lastFailure=0;
     }
-    sockaddr_in peer{};
-    socklen_t len=sizeof(peer);
-    uint8_t q[512];
-    int n=recvfrom(fd,q,sizeof(q),MSG_DONTWAIT,(sockaddr*)&peer,&len);
-    bool unicast=false;
-    if (n<=0 || !question(q,n,unicast)) {
-      if(millis()-announced<25000)return;
-      announced=millis();
-      peer=endpoint(htonl(0xe00000fb));
+    // Phones and computers in the house send bursts of other questions. Read up
+    // to 8 at once, or ours is lost in the short receive queue.
+    for (unsigned i=0;i<8;i++) {
+      sockaddr_in peer{};
+      socklen_t len=sizeof(peer);
+      uint8_t q[512];
+      const int n=recvfrom(fd,q,sizeof(q),MSG_DONTWAIT,(sockaddr*)&peer,&len);
+      if (n<=0) break;
+      bool unicast=false;
+      if (question(q,n,unicast)) reply(peer,q,unicast,ip);
     }
-    uint8_t response[39]={0,0,132,0,0,0,0,1,0,0,0,0,
-      5,'s','o','l','a','r',5,'l','o','c','a','l',0,0,1,128,1,0,0,0,30,0,4};
+    if (millis()-announced<25000) return;
+    announced=millis();
+    reply(endpoint(htonl(0xe00000fb)),nullptr,false,ip);
+  }
+ private:
+  void reply(sockaddr_in peer,const uint8_t *q,bool unicast,uint32_t ip) {
+    // A record, then NSEC "only an A record exists": without it iPhones wait
+    // for an IPv6 address before they open the page. Both live for 120 s.
+    uint8_t response[56]={0,0,132,0,0,0,0,1,0,0,0,1,
+      5,'s','o','l','a','r',5,'l','o','c','a','l',0,0,1,128,1,0,0,0,120,0,4,0,0,0,0,
+      192,12,0,47,128,1,0,0,0,120,0,5,192,12,0,1,64};
     memcpy(response+35,&ip,4);
     if (peer.sin_port!=htons(port)) {
       response[0]=q[0];
       response[1]=q[1];
-      response[27]=0;
+      response[27]=response[43]=0;
     } else if (!unicast) peer=endpoint(htonl(0xe00000fb));
     sendto(fd,response,sizeof(response),0,(sockaddr*)&peer,sizeof(peer));
   }
