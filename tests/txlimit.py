@@ -23,7 +23,8 @@ struct Preferences{bool begin(const char*,bool=false){return true;}
 struct{uint32_t magic,up,tx,inaLost,inaNear,clock,heap;}trace;uint32_t txEnd;bool txEver=false,synced=false;FlightLog flight;
 uint64_t rtcTicks=1;uint64_t rtc_time_get(){return rtcTicks;}uint32_t rtc_clk_slow_freq_get_hz(){return 150000;}
 void pass(uint32_t ms){extern uint32_t t;t+=ms;rtcTicks+=ms*137ull;}   // the RC oscillator runs 9% slow
-bool pending,up;bool roofUploading(){return up;}
+int restarted=0;void roofRestart(const char*,int){++restarted;}
+const char flightNew[]="/tmp/f.a",flightOld[]="/tmp/f.b";bool ready=false,pending,up;bool roofUploading(){return up;}
 struct P{int8_t tx_power_dbm=22;}prefs;struct{P*getNodePrefs(){return &prefs;}}the_mesh;
 int constrain(int x,int a,int b){return x<a?a:x>b?b:x;}
 '''+part('RTC_NOINIT_ATTR uint32_t onAir;','void record(const char *event,int code) {')+r'''

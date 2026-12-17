@@ -118,3 +118,10 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 - Panel: gdy cztery wolne odpowiedzi zajmą wszystkie miejsca, zawieszony klient jest usuwany po 8 s, nie 30 s.
 - `/log` za końcem pliku daje pustą odpowiedź zamiast błędu 503.
 - Dziennik zapisuje przejście na własny punkt i restart z powodu braku sieci.
+
+## Dodatek rc21 · skok zegara procesora
+
+- Dziennik z 17.12, 1 W: zegar główny cofnął się w trakcie nadawania o 1 073 754 ms (2^30 µs, jeden bit). Wszystkie odliczania, także sterownika Wi-Fi, czekały przez ten czas i stacja była poza siecią. Układ kontrolny (watchdog) tego nie widzi.
+- Skok większy niż 5 s: zapis dziennika i natychmiastowy restart. Granica mocy jest wtedy już obniżona o 3 dB. Nie w trakcie wgrywania ani próby nowego obrazu.
+- `WIFI DROP`: pierwszy wpis zerwania, potem najwyżej jeden na minutę z sumą. Wcześniej jedno zerwanie zużywało godzinny limit wpisów.
+- To ochrona, nie naprawa: zakłócenie przy 1 W pozostaje sprawą ekranowania, masy i anteny.

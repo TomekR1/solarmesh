@@ -239,6 +239,7 @@ void flightSample() {
   if (!low5 || v<low5) low5=v;
   if (ma>high5) high5=ma;
 }
+static void roofRestart(const char *reason,int code);
 // The RTC counter runs from its own oscillator and unmasks a main clock that
 // steps while the program is running.
 static void flightSteps() {
@@ -246,15 +247,24 @@ static void flightSteps() {
   static uint32_t main;
   const uint64_t ticks=rtc_time_get();
   const uint32_t now=millis();
+  static int broken;
   if (rtc) {
     const int32_t real=int32_t((ticks-rtc)*1000/rtc_clk_slow_freq_get_hz());
     const int32_t off=int32_t(now-main)-real;
+    if (abs(off)>5000+real/2) broken=off/1000;
     if (abs(off)>1000+real/4) {
       ++trace.clock;
       flight.add(false,now,flightClock(),"CLOCK STEP %ldms tx_ago=%ldms dbm=%d",(long)off,txAgo(),txUsed);
     }
   }
   rtc=ticks;main=now;
+  if (!broken) return;
+  // All waiting times of the program and of the Wi-Fi driver are wrong now. On
+  // 17 Dec the clock went back 1074 s and Wi-Fi was dead for that long. Start
+  // again at once; the power limit has already been lowered by roofTx().
+  if (pending || roofUploading()) return;   // a restart here would undo an update
+  if (ready) flight.flush(flightNew,flightOld,40000);
+  roofRestart("Clock step s",broken);
 }
 static void flightBoot(int why) {
   static const char *const names[]={"UNKNOWN","POWERON","EXT","SOFTWARE","PANIC","INT_WDT","TASK_WDT","WDT","DEEPSLEEP","BROWNOUT","SDIO"};
@@ -264,10 +274,10 @@ static void flightBoot(int why) {
     strncpy(where,place,11);where[11]=0;
     for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
     const bool air=(onAir&0xffffff00u)==onAirMagic;
-    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc20 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc21 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
       name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
       (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
-  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc20 no trace",name);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc21 no trace",name);
   memset(&trace,0,sizeof(trace));
   trace.magic=traceMagic;
   WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {
@@ -289,8 +299,14 @@ void flightTick() {
   }
   const unsigned lost=wifiDrops;
   if (lost!=drops) {
-    flight.add(false,millis(),flightClock(),"WIFI DROP reason=%d count=%u tx_ago=%ldms",wifiReason.load(),lost-drops,txAgo());
-    drops=lost;
+    // First failure of an outage, then one row a minute with the sum.
+    static uint32_t dropAt;
+    static bool told;
+    if (linked) told=false;
+    if (!told || millis()-dropAt>=60000) {
+      flight.add(false,millis(),flightClock(),"WIFI DROP reason=%d count=%u tx_ago=%ldms",wifiReason.load(),lost-drops,txAgo());
+      told=!linked;dropAt=millis();drops=lost;
+    }
   }
   if (millis()-stated>=(first?60000u:600000u)) {
     stated=millis();first=false;
