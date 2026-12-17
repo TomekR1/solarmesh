@@ -18,6 +18,7 @@ enum{ESP_RST_POWERON=1,ESP_RST_SW=3,ESP_RST_PANIC,ESP_RST_INT_WDT,ESP_RST_TASK_W
 uint32_t t=100000;uint32_t millis(){return t;}
 int nvs=-99;char last[40];
 struct Preferences{bool begin(const char*,bool=false){return true;}
+ int autoNvs=1;static int&av(){static int x=1;return x;}size_t putBool(const char*,bool v){av()=v;return 1;}bool getBool(const char*,bool){return av();}
  size_t putChar(const char*,int v){nvs=v;return 1;}int getChar(const char*,int d){return nvs==-99?d:nvs;}};
 #include <FlightLog.h>
 struct{uint32_t magic,up,tx,inaLost,inaNear,clock,heap;}trace;uint32_t txEnd;bool txEver=false,synced=false;FlightLog flight;
@@ -45,7 +46,12 @@ int main(){
  for(int i=0;i<9;i++){roofTxLimit(22);roofTx(true);boot(ESP_RST_BROWNOUT);}assert(txMax==10);
  onAir=0xdeadbeef;boot(ESP_RST_PANIC);assert(txMax==10);  // random memory after power-on
  char r[150];roofTxMax("99",r);assert(txMax==10&&!strncmp(r,"Err",3));
- roofTxMax("22",r);assert(txMax==22&&txChanged);roofTxMax("",r);assert(!strcmp(r,"TX max 22 dBm, set 22 dBm"));
+ roofTxMax("22",r);assert(txMax==22&&txChanged);roofTxMax("",r);assert(!strcmp(r,"TX max 22 dBm, set 22 dBm, auto on"));
+ // Owner keeps the power for tests: recorded, not lowered, also after restarts.
+ roofTxAuto("maybe",r);assert(!strncmp(r,"Err",3)&&txAuto);
+ roofTxMax("13",r);roofTxAuto("off",r);assert(!strcmp(r,"TX max 22 dBm, set 22 dBm, auto off"));
+ for(int i=0;i<5;i++){roofTxLimit(22);roofTx(true);boot(ESP_RST_INT_WDT);assert(txMax==22&&!txAuto&&!strcmp(last,"TX reset, max dBm 22"));}
+ roofTxAuto("on",r);assert(txAuto);roofTxLimit(22);roofTx(true);boot(ESP_RST_INT_WDT);assert(txMax==19);roofTxMax("22",r);
  t=0xffffff00u;roofTxLimit(22);roofTx(true);t+=400;roofTx(false);assert(txMax==22);  // 49 day wrap
  assert(!roofQuiet());up=true;assert(roofQuiet());up=false;pending=true;assert(roofQuiet());
  // Flight recorder: faults on air are counted apart from the others.

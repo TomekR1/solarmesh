@@ -9,6 +9,7 @@ void roofNote(const char *text);   // one line in the flight log
 bool roofQuiet();
 int8_t roofTxLimit(int8_t dbm);
 void roofTx(bool on);
+void roofTxAuto(const char *value,char *reply);
 void roofTxMax(const char *value,char *reply);
 void serviceEvent(const char *kind, int bytes, float rssi, float snr);
 bool serviceAccess(const char *cmd, char *reply);

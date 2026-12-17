@@ -101,7 +101,7 @@ def monitor(path,port):
                             dev.write((commands[sent]+'\r').encode())
                             sent+=1
                         line=dev.readline().decode('utf-8','replace').strip()
-                        if re.match(r'^(SolarMesh |E22P |RF #|Repeater ID: |-> (6\.6-rc21 |WiFi=|INA3221 |PV |RX |RF disabled|> [0-9]))',line):
+                        if re.match(r'^(SolarMesh |E22P |RF #|Repeater ID: |-> (6\.6-rc22 |WiFi=|INA3221 |PV |RX |RF disabled|> [0-9]))',line):
                             rows.append(line)
                             print(line,flush=True)
                             print(line,file=out,flush=True)
@@ -109,7 +109,7 @@ def monitor(path,port):
             except serial.SerialException:
                 time.sleep(.5)
     print('Raport USB:',path)
-    if not any('6.6-rc21' in x for x in rows): print('Nie potwierdzono startu 6.6-rc21. Sprawdź konsolę USB.')
+    if not any('6.6-rc22' in x for x in rows): print('Nie potwierdzono startu 6.6-rc22. Sprawdź konsolę USB.')
     if any('LoRa FAULT' in x for x in rows): print('Awaria RF lub pamięci. Sprawdź raport USB.')
 
 def main():
@@ -117,7 +117,7 @@ def main():
     parser.add_argument('--restore',type=pathlib.Path,help='prywatna kopia 4 MiB z tego modułu')
     parser.add_argument('--check',action='store_true',help='tylko pliki, bez USB')
     args=parser.parse_args()
-    fw=BUILD/'SolarMesh-6.6-rc21-app.bin'
+    fw=BUILD/'SolarMesh-6.6-rc22-app.bin'
     pt=(BUILD/'partitions.bin').read_bytes()
     image=fw.read_bytes()
     for name in (fw.name,'partitions.bin'):

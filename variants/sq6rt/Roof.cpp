@@ -181,10 +181,10 @@ constexpr uint32_t onAirMagic=0x7a5c0000;
 constexpr int8_t txFull=22,txFloor=10;
 int8_t txMax=txFull,txUsed=0;
 uint32_t txStart;
-bool txChanged,wasPending;
+bool txChanged,wasPending,txAuto=true;   // txAuto: lower the limit after a fault on air
 void record(const char *event,int code);
 void txHit(int8_t used,const char *reason) {
-  if (used<=txFloor) {record(reason,used);return;}
+  if (!txAuto || used<=txFloor) {record(reason,used);return;}
   txMax=max(int(txFloor),used-3);
   Preferences store;
   if (store.begin("diag")) store.putChar("txMax",txMax);
@@ -274,10 +274,10 @@ static void flightBoot(int why) {
     strncpy(where,place,11);where[11]=0;
     for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
     const bool air=(onAir&0xffffff00u)==onAirMagic;
-    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc21 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc22 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
       name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
       (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
-  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc21 no trace",name);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc22 no trace",name);
   memset(&trace,0,sizeof(trace));
   trace.magic=traceMagic;
   WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {
@@ -311,9 +311,9 @@ void flightTick() {
   if (millis()-stated>=(first?60000u:600000u)) {
     stated=millis();first=false;
     flight.add(true,millis(),flightClock(),
-      "STAT rssi=%d heap=%u/%u tx=%lu rx=%lu dbm=%d max=%d ina_lost=%lu near_tx=%lu clock=%lu v5=%.3f min=%.3f peak=%.0fmA bat=%.3fV %.0fmA pv=%.2fV temp=%.0f skip=%u",
+      "STAT rssi=%d heap=%u/%u tx=%lu rx=%lu dbm=%d max=%d%s ina_lost=%lu near_tx=%lu clock=%lu v5=%.3f min=%.3f peak=%.0fmA bat=%.3fV %.0fmA pv=%.2fV temp=%.0f skip=%u",
       online?int(WiFi.RSSI()):0,unsigned(ESP.getFreeHeap()),unsigned(ESP.getMinFreeHeap()),(unsigned long)trace.tx,
-      (unsigned long)radio_driver.getPacketsRecv(),txUsed,txMax,(unsigned long)trace.inaLost,(unsigned long)trace.inaNear,
+      (unsigned long)radio_driver.getPacketsRecv(),txUsed,txMax,txAuto?"":" locked",(unsigned long)trace.inaLost,(unsigned long)trace.inaNear,
       (unsigned long)trace.clock,rails[2].v,low5,high5,rails[1].v,rails[1].ma,rails[0].v,temperatureRead(),flight.skipped);
     low5=high5=0;
   }
@@ -331,7 +331,19 @@ void roofTxMax(const char *value,char *reply) {
     if (n<txFloor || n>txFull || !store.begin("diag") || store.putChar("txMax",n)!=1) {strcpy(reply,"Err: svc txmax 10-22");return;}
     txMax=n;txChanged=true;
   }
-  snprintf(reply,150,"TX max %d dBm, set %d dBm",txMax,the_mesh.getNodePrefs()->tx_power_dbm);
+  snprintf(reply,150,"TX max %d dBm, set %d dBm, auto %s",txMax,the_mesh.getNodePrefs()->tx_power_dbm,txAuto?"on":"off");
+}
+// Off: the power stays as set, for tests. Faults are still recorded, and a
+// jump of the processor clock still restarts the node.
+void roofTxAuto(const char *value,char *reply) {
+  if (*value) {
+    const bool off=!strcmp(value,"off");
+    Preferences store;
+    if ((!off && strcmp(value,"on")) || !store.begin("diag") || store.putBool("txAuto",!off)!=1) {strcpy(reply,"Err: svc txauto on/off");return;}
+    txAuto=!off;
+    if (off) {roofTxMax("22",reply);return;}
+  }
+  roofTxMax("",reply);
 }
 void roofBoot() {
   sntp_set_time_sync_notification_cb([](timeval*){ synced=true; });
@@ -353,7 +365,8 @@ void roofBoot() {
   wasPending=pending;
   {
     Preferences limit;
-    if (limit.begin("diag",true)) txMax=constrain(int(limit.getChar("txMax",txFull)),int(txFloor),int(txFull));
+    txAuto=true;
+    if (limit.begin("diag",true)) txAuto=limit.getBool("txAuto",true),txMax=constrain(int(limit.getChar("txMax",txFull)),int(txFloor),int(txFull));
   }
   if ((onAir&0xffffff00u)==onAirMagic && (why==ESP_RST_TASK_WDT || why==ESP_RST_INT_WDT ||
       why==ESP_RST_WDT || why==ESP_RST_PANIC || why==ESP_RST_BROWNOUT))

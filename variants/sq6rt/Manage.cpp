@@ -273,7 +273,7 @@ void bootStatus() {
   char elf[65],line[224];
   for (int i=0;i<32;i++) snprintf(elf+2*i,3,"%02x",app->app_elf_sha256[i]);
   const char* phase=fault?"fault":roofPending()?"pending":radioChecked()?"ready":"checking";
-  snprintf(line,sizeof(line),"6.6-rc21|%08x|%s|%s|%lu|%u|%s",
+  snprintf(line,sizeof(line),"6.6-rc22|%08x|%s|%s|%lu|%u|%s",
     bootNonce,elf,phase,millis()/1000,unsigned(slot->subtype),fault?fault:"");
   web.send(200,"text/plain",line);
 }
@@ -347,7 +347,7 @@ void status(char *reply) {
     ip.toString().c_str(), result!=nullptr,
     current==Off ? 0UL : (unsigned long)((sessionLimit(current)-min(sessionLimit(current),uint32_t(millis()-started)))/1000),
     unsigned(ESP.getFreeHeap()));
-  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc21%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
+  snprintf(reply+strlen(reply),150-strlen(reply)," mode=%s WWW=%s policy=%u rc22%s retry=%u ota=%ld httpIdle=%lus%s%s up=%lu rssi=%d wtx=%d",
     accessPoint()?"AP":station()?"STA":"off",webIP?"ready":"waiting",unsigned(wifiPolicy),netSlot?" net=2":"",recoveries,
     ota.active()?long(ota.offset):-1L,(unsigned long)((millis()-lastHttp)/1000u),fault?" LoRa FAULT ":"",fault?fault:"",
     (unsigned long)(millis()/1000u),station()&&webIP?int(WiFi.RSSI()):0,wifiLevels[wifiLevel]/4);
@@ -798,8 +798,9 @@ bool serviceAccess(const char *cmd, char *reply) {
 bool serviceAdmin(const char *cmd,char *reply) {
   if (strncmp(cmd,"svc ",4)) return false;
   cmd += 4;
-  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc21 %s",radioInfo());return true;}
+  if (!strcmp(cmd,"rf")) {snprintf(reply,150,"6.6-rc22 %s",radioInfo());return true;}
   if (!strncmp(cmd,"txmax",5) && (!cmd[5] || cmd[5]==' ')) {roofTxMax(cmd[5]?cmd+6:"",reply);return true;}
+  if (!strncmp(cmd,"txauto",6) && (!cmd[6] || cmd[6]==' ')) {roofTxAuto(cmd[6]?cmd+7:"",reply);return true;}
   if (!strcmp(cmd,"link")) {linkReport(reply);return true;}
   if (!strcmp(cmd,"power")) {roofPower(reply);return true;}
   if (!strcmp(cmd,"report")) {roofReport(reply);return true;}

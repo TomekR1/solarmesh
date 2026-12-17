@@ -125,3 +125,8 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 - Skok większy niż 5 s: zapis dziennika i natychmiastowy restart. Granica mocy jest wtedy już obniżona o 3 dB. Nie w trakcie wgrywania ani próby nowego obrazu.
 - `WIFI DROP`: pierwszy wpis zerwania, potem najwyżej jeden na minutę z sumą. Wcześniej jedno zerwanie zużywało godzinny limit wpisów.
 - To ochrona, nie naprawa: zakłócenie przy 1 W pozostaje sprawą ekranowania, masy i anteny.
+
+## Dodatek rc22 · wyłączanie automatycznego obniżania mocy
+
+- `svc txauto off`: moc zostaje jak ustawiona (granica 22 dBm), także po resecie. `svc txauto on` przywraca ochronę. Przełącznik w panelu: Radio → Tor nadawczy. Zapis w NVS.
+- Błędy przy nadawaniu nadal trafiają do dziennika, a `STAT` ma wtedy dopisek `locked`. Restart po skoku zegara działa dalej.

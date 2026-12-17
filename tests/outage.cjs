@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
      const answer=(s)=>new Response(String(s));
      if(url==='/boot'){
        if(t<61000)throw new TypeError('offline');
-       if(finished)return answer('6.6-rc21|a0000002|'+elf+'|ready|80|17|');
+       if(finished)return answer('6.6-rc22|a0000002|'+elf+'|ready|80|17|');
        return answer('6.6-rc6H2|a0000001|'+'1'.repeat(64)+'|ready|100|16|');
      }
      if(url.startsWith('/ota/start')){
