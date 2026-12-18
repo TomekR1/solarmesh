@@ -1,0 +1,79 @@
+SQ6RT Solar R04 v8 – mm, PETG + TPU, BEZ INSERTÓW, bez podpór
+
+UKŁAD (widok od pokrywy, gniazdo N u góry, maszt po lewej)
+- Antena 868 MHz u góry po prawej. Najbliżej niej tylko akumulator (element bierny).
+- Wszystko czułe na WCz na dole: ESP32-S3 (ok. 15 cm od gniazda N), INA3221 (15 cm),
+  komora radiowa z E22P w prawym dolnym rogu, ekranowana blachą Al 1 mm (A, B, daszek C).
+- Ładowarka (D) w lewym górnym rogu, INA pod nią, ESP pod INA – zasilanie płynie z góry na dół.
+- Dół obudowy: dławik M12 (panel + zasilanie zewn.) i SMA Wi-Fi. Gniazdo N na górze.
+
+KORYTKA (na dnie, wysokość 5,5 mm, przechodzą POD tackami)
+K1 koncentryk 868 MHz – szczelina między prawą ścianą a koszykiem (z góry zamyka ją pokrywa)
+K2 zasilanie z dławika – wzdłuż ściany masztu
+K3 pionowe między akumulatorem a ładowarką/INA
+K4 pod koszykiem akumulatora (minus pakietu na drugi koniec), z przerwami na opaski koszyka
+K5/K9 między INA a ESP, dalej do blachy A
+K6 między ładowarką a INA, K8 pod INA (5V i GND w dół)
+K7 przewód antenowy Wi-Fi przy dolnej ścianie – osobno
+Długości przewodów: Przewody_R04.png. NAJPIERW przewody w korytka, POTEM tacki.
+
+DRUK (P1S, PETG, bez podpór – sprawdzone: nawisy tylko jako mostki)
+00_Proba_zamka_*     NAJPIERW: wycinek ściany i pokrywy z jednym zamkiem + 1x 11 + 1x 12
+01_Korpus_R04        dnem do stołu, 5 obrysów, 30%
+02_Pokrywa_R04       stroną zewnętrzną na stole (już obrócona)
+11_Dzwignia_x7       na boku jak w STL, 100%
+12_Kablak_x7         jak w STL (ramiona i poprzeczka leżą na stole), 100%  (12B o 0,3 mm dłuższy – gdyby zamek domykał się za ciężko)
+05 / 13 / 14 / 15    tacki E22P / ESP32-S3 / INA3221 / ładowarka (D), płasko
+Z R03 bez zmian: 03 krzyżak, 04 dystanse, 08 uszczelka TPU, 09 siodła, 10 sworznie, 06 Flex
+
+ŚRUBY (zwykłe M3, wkręcane w otwory pilotowe 2,6 mm – gwint robi się sam)
+- zamek, oś dźwigni:       M3 x 16  x7 (łeb najwyżej 3 mm: imbus DIN 912 albo soczewkowy)
+- zamek, oś kabłąka:       M3 x 30  x7 (przez kabłąk, wkręca się w dźwignię)
+- krzyżak do korpusu:      M3 x 14 + podkładka  x4 (ślepe otwory od spodu, dno szczelne; NIE dłuższe – M3x16 doszłaby do dna otworu)
+- tacki do korpusu:        M3 x 8  x8 (NIE dłuższe – otwór w słupku ma 7 mm)
+- INA do tacki: M2 x 6 x3 ; ładowarka do tacki: wkręt M2,5 x 6 x4
+- masa ekranu (blacha A):  M3 x 8 + nakrętka + 2 podkładki ząbkowane + oczko
+
+PRZEPUSTY
+- N: jak w R03 – Ø16,3, z zewnątrz wnęka Ø30 na nakrętkę, ścianka 4,5. Złącze z anteną owiń taśmą samowulkanizującą.
+- SMA Wi-Fi: od środka kieszeń Ø12, ścianka 3 mm – zwykłe grodziowe SMA (gniazdo od środka, nakrętka z zewnątrz).
+- Dławik M12: od środka kieszeń Ø22 na nakrętkę, ścianka 3 mm – wystarcza zwykły gwint 8 mm.
+  Dwa kable w jednym dławiku = wkładka 2-otworowa; do M12 tylko cienkie kable ok. 2–3 mm
+  (np. VIOX 1003-M12-H2-3). Panelowi 2 x 0,35 mm² wystarcza (0,6 A). Grubsze kable – zrobię M16.
+
+KOMORA RF: Blachy_Al_R04.png (Al 1 mm albo laminat FR4 1 mm). E22P-868M30S 38,5 x 24 mm, IPEX w prawym dolnym rogu,
+pady 11/12 przy blasze A. Masa ekranu: oczko M3 w otworze blachy A, przewód 19 do pinu 12 (GND).
+Koncentryk 868: Twój dłuższy pigtail. Trasa ok. 15 cm: z gniazda łukiem nad narożnikiem koszyka do szczeliny
+przy ścianie, w dół, między ścianą a słupkiem blachy B do komory. Nadmiar zwiń w komorze.
+Źródło: Solar_R04.py (CadQuery), schemat przewodów: wiring.py.
+
+KOLEJNOŚĆ MONTAŻU (miejsce na lutowanie sprawdzone na modelu)
+1. Gniazdo N (nakrętka z zewnątrz), SMA (nakrętka z zewnątrz), dławik (nakrętka od środka w kieszeni).
+2. Przewód 7 (BAT− → P−) w korytko K4 i dwie opaski 4,8 mm pod mostki – PRZED koszykiem (K4 jest pod nim).
+3. Koszyk Flex z ogniwami (P+ / P− przylutowane wcześniej), opaski przez przerwy w ogranicznikach, dociągnij.
+   Bezpiecznik F1 w korytku K3. Pozostałe przewody w korytka K2–K9 – zanim przykręcisz tacki.
+4. INA: wszystkie przewody przylutuj NA STOLE (od góry w otwory), potem płytka na tackę, tacka do korpusu.
+5. Ładowarka: tacka, płytka, potem przewody w zaciski śrubowe (od góry jest dostęp śrubokrętem).
+6. ESP: przewody przylutuj do końcówek pinów NA STOLE, przełóż je przez szczeliny w tacce (pod listwami),
+   wciśnij płytkę aż zaskoczy zatrzask. Szczeliny pozwalają też użyć wtyków Dupont.
+7. E22P: NA STOLE na tacce – krawędzie z padami są wolne (5 mm), lutuj przewody do padów.
+   Kondensator 1000 µF połóż na ekranie modułu (przyklej), nóżki ok. 5 mm do pinów 10 (VCC) i 11 (GND).
+   Opaskę lub gumkę załóż WZDŁUŻ modułu przez otwory na końcach tacki. Tacka do korpusu, wtyk IPEX.
+8. Koncentryk 868 w szczelinę przy ścianie (po włożeniu koszyka).
+9. Blachy A i B nasuń z góry – wycięcia są otwarte od dołu, więc przechodzą nad ułożonymi przewodami.
+   Śruba masy w otworze A (oczko przewodu 19 od strony komory), na końcu daszek C.
+   Pokrywa dociska ogniwa (1,6 mm luzu) – koszyk nie podskoczy.
+
+DO SPRAWDZENIA PO PRZYJŚCIU CZĘŚCI
+- ESP32-S3: tacka zrobiona na 63,5 x 28 mm (dokumentacja YD-ESP32-S3). Zmierz płytkę i sprawdź,
+  czy antena modułu nie wystaje poza płytkę – jeśli wymiar inny, poprawię jeden parametr.
+- Gniazdo SMA do ściany: wersja grodziowa z uszczelką (o-ring), dławik M12 dokręcony z uszczelką.
+- Przed podłączeniem ESP przez USB-C do komputera odłącz zasilanie 5V od pinu 5V ESP (jak w R03).
+- Napięcie jałowe panelu (Voc) z tabliczki: na mrozie rośnie ok. 15%. Voc powyżej 21 V = zimą ponad 24 V
+  (granica ładowarki D, kondensatory wejściowe 25 V).
+
+UWAGI NA DACH
+- Mróz: CN3791 nie ma czujnika temperatury, ładuje też poniżej 0 °C (ogniwa tracą pojemność).
+  Rozwiązanie na później: czujnik temperatury pakietu i odcinanie panelu z firmware.
+- Wilgoć: gdyby zbierała się para – odpowietrznik membranowy M12 w dolnej ścianie komory RF (x ≈ −50).
+- Antena: najlepiej krótki kabel N–N i antena wyżej na maszcie, dalej od obudowy. Maszt uziemiony.
