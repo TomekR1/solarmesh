@@ -137,3 +137,10 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 - DS18B20 na akumulatorze (IO5, 4,7 kΩ do 3,3 V, także zasilanie pasożytnicze): własne zadanie co 30 s, Skip ROM, konwersja z linią trzymaną w stanie wysokim, CRC, 85 °C traktowane jako brak konwersji. Wynik w `/live` (pola 66–68), w MQTT (`battC`) i w `svc power`.
 - Dziennik: `BATT TEMP` przy zmianie stanu czujnika (błędy najwyżej raz na godzinę) i `COLD CHARGE`, gdy akumulator ładuje się poniżej 0 °C. Panel: wiersz „Temperatura” przy akumulatorze i alarm ładowania na mrozie.
 - To pomiar i ostrzeżenie. Samo odcięcie ładowania na mrozie wymaga jeszcze tranzystora na plusie panelu.
+
+## Dodatek rc24 · nowy panel i OTA na ESP32-S3
+
+- Panel www w nowym układzie: zakładki w nagłówku, na telefonie zostają u góry ekranu przy przewijaniu; skróty do kart na początku każdej zakładki; karta radia z częstotliwością i licznikami RX/TX/FWD na Przeglądzie. Funkcje i dane bez zmian. Karty „Od uruchomienia” (PV, akumulator, stacja 5 V) znowu w trzech kolumnach.
+- Panel pokazuje model z rzeczywistego układu (R04: ESP32-S3 N16R8, I²C 8/9; R03: ESP32-C3, I²C 20/21). Stacja podaje w nagłówku `X-Solar-Target` numer układu i rozmiar slotu OTA, także przy awarii radia.
+- Aktualizacja sprawdza w przeglądarce i w firmware, czy obraz jest na ten sam układ (C3 = 5, S3 = 9) i czy mieści się w slocie. Wcześniej firmware przyjmował tylko obrazy C3, więc wersja S3 do rc23 nie dała się zaktualizować przez OTA – R04 wgrywaj od rc24.
+- Testy: OTA i panel także dla obrazu S3 (w CI zadanie `firmware-s3`), odrzucenie obrazu z innego układu, nawigacja dotykiem po zmianie wysokości okna.

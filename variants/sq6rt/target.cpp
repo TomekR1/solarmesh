@@ -53,7 +53,7 @@ bool radio_init() {
   digitalWrite(E22P_EN, LOW);
   pinMode(P_LORA_NSS,OUTPUT);
   digitalWrite(P_LORA_NSS,HIGH);
-  Serial.println("SolarMesh 6.6-rc23 | " SQ6RT_BOARD_TAG);
+  Serial.println("SolarMesh 6.6-rc24 | " SQ6RT_BOARD_TAG);
   if (!radio.std_init(&spi)) {
     Serial.println("E22P INIT FAILED | RF disabled");
     return false;

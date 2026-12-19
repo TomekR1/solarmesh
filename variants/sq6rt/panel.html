@@ -186,7 +186,13 @@ h2 .icon{color:var(--teal);width:22px;height:22px}
 #balance{background:linear-gradient(120deg,#142c31,var(--box) 70%)}#balance b{font-size:clamp(18px,2.4vw,27px)}
 #balance small,.chart6 small{letter-spacing:.03em}
 .chart6{padding:16px 0 2px;border-top:1px solid var(--line)}.chart6 canvas{height:142px;touch-action:pan-y}.chart6 span{font:13px ui-monospace,monospace;color:var(--dim)}.chart6 strong{font-size:15px}
-#trend select{flex:auto;min-width:100px}#trend .row{gap:8px}.rails>div{border-top:3px solid currentColor}.rails dd{font-family:ui-monospace,monospace}
+#trend select{flex:auto;min-width:100px}#trend .row{gap:8px}
+.rails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rails>div{min-width:0;background:var(--base);border:1px solid var(--line);border-top:3px solid currentColor;border-radius:12px;padding:12px 16px 6px;color:var(--sun)}
+.rails>div:nth-child(2){color:var(--teal)}.rails>div:nth-child(3){color:var(--blue)}
+.rails small{display:block;color:inherit;font-weight:600;letter-spacing:.03em}
+.rails dt,.rails dd{padding:8px 0}.rails dd{color:var(--ink);font-family:ui-monospace,monospace}.rails dl>:nth-last-child(-n+2){border-bottom:0}
+@media(max-width:850px){.rails{grid-template-columns:1fr}}
 #week{font-family:ui-monospace,monospace}#week em{display:block;height:4px;border-radius:4px;margin:4px 0 0 auto}.positive{color:var(--teal)}.negative{color:var(--sun)}
 .chart6 span{line-height:1.75}
 #plant{padding:0;overflow:hidden}#plant>.row,#calState{padding:20px 24px;gap:8px}#plant>.flowFoot{margin:0;background:#10292e;border-top:1px solid var(--line);padding-block:14px}
@@ -216,7 +222,7 @@ h2 .icon{color:var(--teal);width:22px;height:22px}
 @keyframes moveX{to{background-position:var(--distance) 0}}@keyframes moveY{to{background-position:0 var(--distance)}}
 .paused .wire i,body.offline .wire i{animation-play-state:paused}#sun{transition:opacity .5s}
 #flow.empty .device svg{opacity:.42;filter:grayscale(1)}#flow.empty .hub{background:#283941;border-color:#536475;box-shadow:none}
-#sessionPower .rails dl{margin-top:6px}#sessionPower .rails>div{background:var(--base);padding-block:12px}
+#sessionPower .rails dl{margin-top:6px}
 #extremes{grid-template-columns:repeat(2,auto 1fr)}#extremes dt:nth-child(4n+3){padding-left:22px}
 #approval{display:block;color:var(--sun);user-select:all;overflow-wrap:anywhere;border-radius:10px;background:#0a1620;padding:12px}
 .tracker p{margin-top:12px}.tracker.err #stage,.tracker.err p{color:#ffb596}
@@ -729,7 +735,7 @@ dialog p{margin-block:12px}
  <button data-jump="prefs">Kopia</button>
 </div>
 <article class="wide" id="update">
-<div class="row"><div><div class="eyebrow"><span id="otaBoard">SolarMesh</span> · OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc23</span></div>
+<div class="row"><div><div class="eyebrow"><span id="otaBoard">SolarMesh</span> · OTA</div><h2>Aktualizacja stacji</h2></div><span class="tag">6.6-rc24</span></div>
 <div class="row"><label class="choose"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13v7h16v-7M12 16V3M6 9l6-6 6 6"/></svg><span><strong>Wybierz plik .bin</strong><span id="chosen">Sprawdzam model stacji…</span></span><input aria-label="Plik aplikacji" id="file" disabled type="file" accept=".bin"></label><button id="upload" class="primary" disabled>Wgraj i uruchom</button></div>
 <p>Porównaj sumę SHA-256 z wydaniem i potwierdź aktualizację w tym panelu.</p>
 <code id="approval" hidden></code>
@@ -773,7 +779,7 @@ dialog p{margin-block:12px}
 <article><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5H3zM5 10v10h14V10M10 14h4"/></svg>Kopia ustawień MeshCore</h2><p>Kopia preferencji dla tej stacji. Przywracanie kończy się restartem.</p><div><a class="button" href="/backup" download="SQ6RT.prefs">Pobierz kopię</a></div>
 <input type="file" id="prefs" accept=".prefs"><button id="restore">Przywróć ustawienia</button></article>
 </section>
-<footer><span id="buildName">SolarMesh 6.6-rc23</span><span id="updated"></span></footer>
+<footer><span id="buildName">SolarMesh 6.6-rc24</span><span id="updated"></span></footer>
 </main><output id="msg" role="status"></output>
 <script>
 const el=id=>document.getElementById(id);
@@ -1655,7 +1661,7 @@ function stationTarget(value){
  if(chipId===id&&appLimit===limit)return;
  chipId=id;appLimit=limit;
  el('board').textContent=el('otaBoard').textContent=model||'Nieznany model';
- el('buildName').textContent='SolarMesh 6.6-rc23'+(model?' · '+model:'');
+ el('buildName').textContent='SolarMesh 6.6-rc24'+(model?' · '+model:'');
  el('busPins').textContent=!model?'':s3?' · SDA 8 · SCL 9':' · SDA 20 · SCL 21';
  el('file').value='';el('file').disabled=!limit||transfer;
  el('chosen').textContent=limit?'Aplikacja '+model:'Brak informacji o miejscu na aktualizację';

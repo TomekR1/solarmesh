@@ -4,7 +4,7 @@ import base64,hashlib,io,sys,tarfile
 from pathlib import Path
 root=Path(__file__).resolve().parent
 app,pt=Path(sys.argv[1]).read_bytes(),Path(sys.argv[2]).read_bytes()
-NAME='SolarMesh-6.6-rc23-app.bin'
+NAME='SolarMesh-6.6-rc24-app.bin'
 buf=io.BytesIO()
 with tarfile.open(fileobj=buf,mode='w:gz') as tar:
     def add(name,data,mode=0o600):
@@ -15,7 +15,7 @@ with tarfile.open(fileobj=buf,mode='w:gz') as tar:
         add('firmware/'+name,data)
         add('firmware/'+name+'.sha256',(hashlib.sha256(data).hexdigest()+'\n').encode())
 head="""#!/bin/bash
-# SolarMesh rc23 dla SQ6RT Solar (ESP32-C3) przez USB. Najpierw kopia 4 MB, zapis po wpisaniu TAK.
+# SolarMesh rc24 dla SQ6RT Solar (ESP32-C3) przez USB. Najpierw kopia 4 MB, zapis po wpisaniu TAK.
 # Zapisuje tylko aplikacje. Klucze, hasla i ustawienia zostaja.
 set -uo pipefail
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/solar.XXXXXX")" || exit 1

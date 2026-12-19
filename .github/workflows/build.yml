@@ -33,7 +33,7 @@ jobs:
       - name: Collect
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && cp SolarMesh-rc23-OTA.command SolarMesh-rc23-USB.command out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
+          mkdir -p out && cp .pio/build/SQ6RT_C3_E22P/{firmware.bin,partitions.bin} build.log out/ && cp SolarMesh-rc24-OTA.command SolarMesh-rc24-USB.command out/ && (cd out && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: {name: solarmesh, path: out, if-no-files-found: error}
@@ -42,14 +42,14 @@ jobs:
         if: ${{ success() && github.ref == 'refs/heads/feature/solar-66' }}
         run: |
           V=$(strings out/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)
-          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc23-OTA.command out/SolarMesh-rc23-USB.command AUDYT-rc10.md pub/
+          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc24-OTA.command out/SolarMesh-rc24-USB.command AUDYT-rc10.md pub/
           cd pub && echo "$GITHUB_SHA" > COMMIT.txt && sha256sum *.bin *.command > SHA256SUMS.txt
           git init -q -b firmware && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "SolarMesh $V from $GITHUB_SHA"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" firmware
         env:
           TOKEN: ${{ github.token }}
-  # R04 board (ESP32-S3 N16R8 + E22P): build only, the image is not published to the branch "firmware".
+  # R04 board (ESP32-S3 N16R8 + E22P): build and OTA tests; the image is not published to the branch "firmware".
   firmware-s3:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -68,6 +68,13 @@ jobs:
           pio run -e SQ6RT_S3_E22P 2>&1 | tee build-s3.log
           pio run -e SQ6RT_S3_E22P -t mergebin 2>&1 | tail -3
           grep -E "RAM:|Flash:" build-s3.log >> "$GITHUB_STEP_SUMMARY"
+      - name: S3 OTA tests
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          export CHROMIUM=$(which google-chrome)
+          python3 tests/ota.py .pio/build/SQ6RT_S3_E22P/firmware.bin
+          node tests/panel_small.cjs .pio/build/SQ6RT_S3_E22P/firmware.bin --s3
       - name: Collect S3
         run: |
           mkdir -p out-s3 && cp .pio/build/SQ6RT_S3_E22P/{firmware.bin,firmware-merged.bin,bootloader.bin,partitions.bin} build-s3.log out-s3/

@@ -3,7 +3,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import flash_usb as usb
 pt=(usb.BUILD/'partitions.bin').read_bytes()
-app=(usb.BUILD/'SolarMesh-6.6-rc23-app.bin').read_bytes()
+app=(usb.BUILD/'SolarMesh-6.6-rc24-app.bin').read_bytes()
 def ota(seq,state):
     b=struct.pack('<I',seq)
     return b+bytes(20)+struct.pack('<II',state,binascii.crc32(b,0xffffffff)&0xffffffff)
