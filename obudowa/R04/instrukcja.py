@@ -55,7 +55,7 @@ def page(body, wide=False, title=''):
 # ---------------- 1. okladka
 page(f"""
 <h1>SQ6RT Solar R04</h1>
-<div class="sub">Instrukcja montażu stacji solarnej MeshCore · obudowa v10 · firmware 6.6-rc23 (SQ6RT_S3_E22P) · grudzień 2026</div>
+<div class="sub">Instrukcja montażu stacji solarnej MeshCore · obudowa v10 · firmware od 6.6-rc24 (SQ6RT_S3_E22P) · grudzień 2026</div>
 <div class="cover-hero"><img class="img" src="okladka_wnetrze.png"><img class="img" src="okladka_zamknieta.png"></div>
 <div class="grid2">
 <div>
@@ -277,7 +277,7 @@ brak zwarcia 5 V–GND (ESP J1-21/J1-22 i E22P pady 9+10/11) oraz P+–P−; kan
 minusy PV−, BAT− i GND 5 V idą bezpośrednio, poza INA; F1 włożony; antena 868 albo obciążenie 50 Ω na gnieździe N.</div>
 <h3>Pierwsze wgranie firmware – tylko raz, na nową, gołą płytkę ESP</h3>
 <ol class="small">
-<li>Obraz: GitHub → repozytorium <b>TomekR1/solarmesh</b> → Actions → ostatni zielony przebieg <b>build</b> na gałęzi <b>feature/solar-66</b> → Artifacts → <b>solarmesh-s3</b>.
+<li>Obraz: GitHub → repozytorium <b>TomekR1/solarmesh</b> → Actions → ostatni zielony przebieg <b>build</b> na gałęzi <b>feature/solar-66</b> → Artifacts → <b>solarmesh-s3</b> (wersja od rc24 – starsza wersja S3 nie przyjmie aktualizacji OTA).
 W ZIP-ie jest <code>firmware-merged.bin</code> i <code>SHA256SUMS</code>. Sprawdź: <code>shasum -a 256 firmware-merged.bin</code> ma dać tę samą sumę.</li>
 <li>esptool: z instalacji PlatformIO albo osobno:
 <pre>python3 -m venv ~/esptool-venv &amp;&amp; ~/esptool-venv/bin/pip install esptool==4.8.1</pre></li>

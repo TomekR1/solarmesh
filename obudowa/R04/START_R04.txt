@@ -73,7 +73,7 @@ KOLEJNOŚĆ MONTAŻU (miejsce na lutowanie sprawdzone na modelu)
 11. Krzyżak 03 (4 x M3 x 14 + podkładka), panel na dystansach 04, maszt w wycięciach V siodeł, obejmy przez kanały siodeł.
 
 FIRMWARE
-- Pierwsze wgranie: firmware-merged.bin z artefaktu solarmesh-s3 (GitHub Actions), esptool, adres 0x0 – TYLKO na nową,
+- Pierwsze wgranie: firmware-merged.bin z artefaktu solarmesh-s3 (GitHub Actions, wersja od rc24), esptool, adres 0x0 – TYLKO na nową,
   gołą płytkę (zapis od adresu 0 kasuje NVS: ustawienia i klucze). Najpierw kopia: read_flash 0x0 0x1000000.
 - Później wyłącznie OTA z panelu. Wgraj-USB.command z repozytorium jest dla ESP32-C3, nie dla S3.
 
