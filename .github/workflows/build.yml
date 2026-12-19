@@ -66,10 +66,11 @@ jobs:
         run: |
           set -o pipefail
           pio run -e SQ6RT_S3_E22P 2>&1 | tee build-s3.log
+          pio run -e SQ6RT_S3_E22P -t mergebin 2>&1 | tail -3
           grep -E "RAM:|Flash:" build-s3.log >> "$GITHUB_STEP_SUMMARY"
       - name: Collect S3
         run: |
-          mkdir -p out-s3 && cp .pio/build/SQ6RT_S3_E22P/{firmware.bin,firmware-merged.bin,partitions.bin} build-s3.log out-s3/
+          mkdir -p out-s3 && cp .pio/build/SQ6RT_S3_E22P/{firmware.bin,firmware-merged.bin,bootloader.bin,partitions.bin} build-s3.log out-s3/
           (cd out-s3 && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with: {name: solarmesh-s3, path: out-s3, if-no-files-found: error}

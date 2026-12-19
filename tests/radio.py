@@ -18,6 +18,7 @@ constexpr int RADIOLIB_ERR_SPI_CMD_FAILED=-707,RADIOLIB_ERR_SPI_CMD_INVALID=-706
 constexpr int LORA_TX_POWER=0,LORA_SF=8,RADIOLIB_SX126X_SYNC_WORD_PRIVATE=0x12;
 constexpr int SX126X_CURRENT_LIMIT=140,SX126X_RX_BOOSTED_GAIN=1;
 constexpr float LORA_FREQ=869.618f,LORA_BW=62.5f;
+#define SQ6RT_BOARD_TAG "SQ6RT-C3-E22P"
 struct {void begin(){}} rtc_clock;
 struct {void println(const char*){}void printf(const char*,const char*){}} Serial;
 int en=1,spi=0,calls,failCount,failCode,dioError;

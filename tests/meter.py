@@ -10,6 +10,8 @@ code=r'''
 #include <cstdio>
 #include <Energy.h>
 enum{LOW=0,HIGH=1,INPUT_PULLUP=5,PULLUP=4,OUTPUT_OPEN_DRAIN=0x13};
+#define PIN_INA_SDA 20
+#define PIN_INA_SCL 21
 struct Chip {
  bool power=true,connected=true,freeze=false,hold=false,sclShort=false;
  uint16_t conf=0x7127;int resets=0,ready=1,clocks=0;
