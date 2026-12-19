@@ -55,10 +55,10 @@ def selected(entries, dump):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def application(buf):
+def application(buf, chip=5):
     if (len(buf)<288 or buf[0]!=0xe9 or not 1<=buf[1]<=16 or
-        buf[12:14]!=b'\x05\0' or buf[23]!=1 or buf[32:36]!=b'2T\xcd\xab'):
-        stop('To nie jest obraz aplikacji C3 z sumą SHA-256.')
+        buf[12:14]!=bytes((chip,0)) or buf[23]!=1 or buf[32:36]!=b'2T\xcd\xab'):
+        stop('To nie jest obraz aplikacji '+('C3' if chip==5 else 'S3')+' z sumą SHA-256.')
     pos=24
     check=0xef
     for _ in range(buf[1]):

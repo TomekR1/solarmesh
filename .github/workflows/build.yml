@@ -37,19 +37,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: {name: solarmesh, path: out, if-no-files-found: error}
-      # The image holds no passwords or keys: the node creates them by itself.
-      - name: Publish tested image to the branch "firmware"
-        if: ${{ success() && github.ref == 'refs/heads/feature/solar-66' }}
-        run: |
-          V=$(strings out/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)
-          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc25-OTA.command out/SolarMesh-rc25-USB.command AUDYT-rc10.md pub/
-          cd pub && echo "$GITHUB_SHA" > COMMIT.txt && sha256sum *.bin *.command > SHA256SUMS.txt
-          git init -q -b firmware && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "SolarMesh $V from $GITHUB_SHA"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" firmware
-        env:
-          TOKEN: ${{ github.token }}
-  # R04 board (ESP32-S3 N16R8 + E22P): build and OTA tests; the image is not published to the branch "firmware".
+  # R04 board (ESP32-S3 N16R8 + E22P): build, OTA tests and the USB installer for the first flash.
   firmware-s3:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -75,9 +63,39 @@ jobs:
           export CHROMIUM=$(which google-chrome)
           python3 tests/ota.py .pio/build/SQ6RT_S3_E22P/firmware.bin
           node tests/panel_small.cjs .pio/build/SQ6RT_S3_E22P/firmware.bin --s3
+      - name: S3 USB installer
+        run: |
+          python3 tests/test_usb_s3.py .pio/build/SQ6RT_S3_E22P/firmware-merged.bin
+          python3 pack_usb_s3.py .pio/build/SQ6RT_S3_E22P/firmware-merged.bin SolarMesh-rc25-S3-USB.command
+          bash SolarMesh-rc25-S3-USB.command --check
       - name: Collect S3
         run: |
-          mkdir -p out-s3 && cp .pio/build/SQ6RT_S3_E22P/{firmware.bin,firmware-merged.bin,bootloader.bin,partitions.bin} build-s3.log out-s3/
+          mkdir -p out-s3 && cp .pio/build/SQ6RT_S3_E22P/{firmware.bin,firmware-merged.bin,bootloader.bin,partitions.bin} build-s3.log SolarMesh-rc25-S3-USB.command out-s3/
           (cd out-s3 && sha256sum *.bin > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with: {name: solarmesh-s3, path: out-s3, if-no-files-found: error}
+  # Both boards tested: one commit on the branch "firmware", files reachable without a GitHub login.
+  # The images hold no passwords or keys: the node creates them by itself.
+  publish:
+    needs: [firmware, firmware-s3]
+    if: ${{ github.ref == 'refs/heads/feature/solar-66' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: solarmesh, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: solarmesh-s3, path: out-s3}
+      - name: Publish tested images to the branch "firmware"
+        run: |
+          V=$(strings out/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)
+          [ "$V" = "$(strings out-s3/firmware.bin | grep -oE '6\.6-rc[0-9]+' | head -1)" ]
+          mkdir pub && cp out/firmware.bin "pub/SolarMesh-$V-app.bin" && cp out/SolarMesh-rc25-OTA.command out/SolarMesh-rc25-USB.command AUDYT-rc10.md pub/
+          cp out-s3/firmware.bin "pub/SolarMesh-$V-S3-app.bin" && cp out-s3/firmware-merged.bin "pub/SolarMesh-$V-S3-merged.bin" && cp out-s3/SolarMesh-rc25-S3-USB.command pub/
+          cd pub && echo "$GITHUB_SHA" > COMMIT.txt && sha256sum *.bin *.command > SHA256SUMS.txt
+          git init -q -b firmware && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "SolarMesh $V from $GITHUB_SHA"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" firmware
+        env:
+          TOKEN: ${{ github.token }}
