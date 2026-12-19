@@ -14,7 +14,7 @@ const srv=http.createServer((q,r)=>{
  if(good){
   if(path==='/')return r.end(page);
   asked++;
-  return r.end({'/boot':'6.6-rc22|b|'+'a'.repeat(64)+'|ready|69|17|','/data':'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX','/diag':Array(66).fill(0).join('|')}[path]||'');
+  return r.end({'/boot':'6.6-rc23|b|'+'a'.repeat(64)+'|ready|69|17|','/data':'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX','/diag':Array(66).fill(0).join('|')}[path]||'');
  }
  if(ask){r.writeHead(401,{'WWW-Authenticate':`Digest realm="SQ6RT", qop="auth", nonce="${nonce}", opaque="o"`});return r.end()}
  r.statusCode=403;r.end();

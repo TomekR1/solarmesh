@@ -281,15 +281,69 @@ static void flightBoot(int why) {
     strncpy(where,place,11);where[11]=0;
     for (char *c=where;*c;c++) if (*c<33 || *c>126 || *c=='|') *c='?';
     const bool air=(onAir&0xffffff00u)==onAirMagic;
-    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc22 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
+    flight.add(true,millis(),0,"BOOT %s fw=6.6-rc23 prev_up=%lus on_air=%d dbm=%d place=%s tx=%lu ina_lost=%lu ina_near_tx=%lu clock_steps=%lu heap=%lu",
       name,(unsigned long)trace.up,air,air?int(int8_t(onAir&0xff)):0,where,(unsigned long)trace.tx,(unsigned long)trace.inaLost,
       (unsigned long)trace.inaNear,(unsigned long)trace.clock,(unsigned long)trace.heap);
-  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc22 no trace",name);
+  } else flight.add(true,millis(),0,"BOOT %s fw=6.6-rc23 no trace",name);
   memset(&trace,0,sizeof(trace));
   trace.magic=traceMagic;
   WiFi.onEvent([](WiFiEvent_t,WiFiEventInfo_t info) {
     wifiReason=info.wifi_sta_disconnected.reason;++wifiDrops;
   },ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+}
+// Battery temperature: DS18B20 on the R04 board (PIN_BATT_1W). Own task, since
+// a conversion takes 750 ms; results go out in atomics, flightTick() logs them.
+#include "BattTemp.h"
+std::atomic<int> battCenti{0},battState{batt::OFF};
+std::atomic<uint32_t> battAt{0},battReads{0},battFails{0};
+#ifdef PIN_BATT_1W
+#include <OneWire.h>
+static void pollBattTemp(void*) {
+  OneWire bus(PIN_BATT_1W);
+  vTaskDelay(pdMS_TO_TICKS(7000));
+  for (;;) {
+    int centi=0,state=batt::ABSENT;
+    // A transmission can spoil a read: one more try 1.5 s later.
+    for (int attempt=0;attempt<2 && state!=batt::OK;attempt++) {
+      if (attempt) vTaskDelay(pdMS_TO_TICKS(1500));
+      if (!batt::start(bus)) {state=batt::ABSENT;continue;}
+      vTaskDelay(pdMS_TO_TICKS(800));
+      state=batt::finish(bus,centi);
+    }
+    bus.depower();
+    if (state==batt::OK) {battCenti=centi;battAt=millis()|1u;++battReads;}
+    else ++battFails;
+    battState=state;
+    vTaskDelay(pdMS_TO_TICKS(30000));
+  }
+}
+#endif
+static void battStart() {
+#ifdef PIN_BATT_1W
+  battState=batt::WAIT;
+  if (xTaskCreate(pollBattTemp,"ds18b20",2560,nullptr,1,nullptr)!=pdPASS) battState=batt::OFF;
+#endif
+}
+static const char *battName(int state) {
+  static const char *const names[]={"ok","off","absent","crc","no_conversion","wait"};
+  return state>=0 && state<6 ? names[state] : "?";
+}
+// Sensor faults and charging below 0 C go to the journal, each at most hourly.
+static void battFlight() {
+  static int noted=batt::WAIT;
+  static uint32_t faultAt,coldAt;
+  const int state=battState;
+  if (state!=noted && state!=batt::WAIT && state!=batt::OFF &&
+      (state==batt::OK || !faultAt || millis()-faultAt>=3600000u)) {
+    if (state!=batt::OK) faultAt=millis()|1u;
+    flight.add(true,millis(),flightClock(),"BATT TEMP %s %.2fC reads=%lu fails=%lu",battName(state),
+      battCenti/100.0,(unsigned long)battReads,(unsigned long)battFails);
+    noted=state;
+  }
+  if (state==batt::OK && battCenti<0 && sample && amps>20 && (!coldAt || millis()-coldAt>=3600000u)) {
+    coldAt=millis()|1u;
+    flight.add(true,millis(),flightClock(),"COLD CHARGE %.2fC bat=%+.0fmA pv=%.2fV",battCenti/100.0,amps,rails[0].v);
+  }
 }
 void flightTick() {
   static uint32_t ticked,stated,wrote;
@@ -315,6 +369,7 @@ void flightTick() {
       told=!linked;dropAt=millis();drops=lost;
     }
   }
+  battFlight();
   if (millis()-stated>=(first?60000u:600000u)) {
     stated=millis();first=false;
     flight.add(true,millis(),flightClock(),
@@ -787,6 +842,10 @@ String summary() {
   // Elapsed operating time in this hour, also after loading a snapshot.
   snprintf(line,sizeof(line),"|%lu",(unsigned long)(millis()-hourAt));
   result+=line;
+  // Battery temperature: C, state (batt::State), seconds since the last good reading.
+  const uint32_t battSeen=battAt;
+  snprintf(line,sizeof(line),"|%.2f|%d|%ld",battCenti/100.0,battState.load(),battSeen?long((millis()-battSeen)/1000):-1L);
+  result+=line;
   return result;
 }
 void publish() {
@@ -808,6 +867,11 @@ void publish() {
     volts,amps,wh,lowBattery,rails[0].v,rails[0].ma,rails[0].input-rails[0].output,
     rails[2].v,rails[2].ma,rails[2].input-rails[2].output,rails[1].input,rails[1].output);
     if(n<0 || size_t(n)>=sizeof(power)) return;
+  }
+  if (battState==batt::OK) {
+    const size_t used=strlen(power);
+    const int extra=snprintf(power+used,sizeof(power)-used,",\"battC\":%.2f",battCenti/100.0);
+    if (extra<0 || used+extra>=sizeof(power)) return;
   }
   int n=snprintf(message.payload,sizeof(message.payload),"{\"shunts_confirmed\":%d,\"rx\":%u,\"tx\":%u,\"forward\":%u,\"rssi\":%d,\"snr\":%.2f,\"fault\":%d,\"epoch\":%u,\"measured_ms\":%llu,\"uptime\":%lu%s}",
     meter.confirmed,radio_driver.getPacketsRecv(),radio_driver.getPacketsSent(),relayed,lastSignal,lastSnr,serviceFailed(),unsigned(meterEpoch),(unsigned long long)measuredMs,(unsigned long)(esp_timer_get_time()/1000000),power);
@@ -834,6 +898,8 @@ void loadMeter(){
     meter.alarm=config.getUShort("batAlarm",3300);
   }
   if (ready) restoreHistory();
+  static bool battStarted;
+  if (!battStarted) {battStarted=true;battStart();}
   measurements=xQueueCreate(1,sizeof(Reading));
   if (!measurements || xTaskCreate(pollMeter,"ina3221",3072,nullptr,1,nullptr)!=pdPASS) {
     if (measurements) vQueueDelete(measurements);
@@ -1110,4 +1176,5 @@ void roofPower(char *reply){
   snprintf(reply,150,"PV %.2fV %.0fmA %.2fWh BAT %.3fV %+.0fmA %+.2fWh%s OUT %.2fV %.0fmA %.2fWh%s",
     rails[0].v,rails[0].ma,rails[0].input-rails[0].output,volts,amps,wh,lowBattery?" LOW":"",
     rails[2].v,rails[2].ma,rails[2].input-rails[2].output,meter.confirmed?"":" CHECK SHUNTS");
+  if (battState==batt::OK) snprintf(reply+strlen(reply),150-strlen(reply)," T %.1fC",battCenti/100.0);
 }

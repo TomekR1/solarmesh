@@ -130,3 +130,10 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 
 - `svc txauto off`: moc zostaje jak ustawiona (granica 22 dBm), także po resecie. `svc txauto on` przywraca ochronę. Przełącznik w panelu: Radio → Tor nadawczy. Zapis w NVS.
 - Błędy przy nadawaniu nadal trafiają do dziennika, a `STAT` ma wtedy dopisek `locked`. Restart po skoku zegara działa dalej.
+
+## Dodatek rc23 · płytka R04 (ESP32-S3) i temperatura akumulatora
+
+- Nowe środowisko `SQ6RT_S3_E22P`: ESP32-S3 N16R8 + E22P, piny z rysunku obudowy R04 (SPI 39–42, DIO1 1, BUSY 2, NRST 21, EN 4, INA3221 na I²C 8/9). Wersja C3 bez zmian w działaniu.
+- DS18B20 na akumulatorze (IO5, 4,7 kΩ do 3,3 V, także zasilanie pasożytnicze): własne zadanie co 30 s, Skip ROM, konwersja z linią trzymaną w stanie wysokim, CRC, 85 °C traktowane jako brak konwersji. Wynik w `/live` (pola 66–68), w MQTT (`battC`) i w `svc power`.
+- Dziennik: `BATT TEMP` przy zmianie stanu czujnika (błędy najwyżej raz na godzinę) i `COLD CHARGE`, gdy akumulator ładuje się poniżej 0 °C. Panel: wiersz „Temperatura” przy akumulatorze i alarm ładowania na mrozie.
+- To pomiar i ostrzeżenie. Samo odcięcie ładowania na mrozie wymaga jeszcze tranzystora na plusie panelu.
