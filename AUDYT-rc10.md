@@ -144,3 +144,10 @@ Dziennik z rc16 potwierdził resety INT_WDT w trakcie nadawania. Ochrona z rc16 
 - Panel pokazuje model z rzeczywistego układu (R04: ESP32-S3 N16R8, I²C 8/9; R03: ESP32-C3, I²C 20/21). Stacja podaje w nagłówku `X-Solar-Target` numer układu i rozmiar slotu OTA, także przy awarii radia.
 - Aktualizacja sprawdza w przeglądarce i w firmware, czy obraz jest na ten sam układ (C3 = 5, S3 = 9) i czy mieści się w slocie. Wcześniej firmware przyjmował tylko obrazy C3, więc wersja S3 do rc23 nie dała się zaktualizować przez OTA – R04 wgrywaj od rc24.
 - Testy: OTA i panel także dla obrazu S3 (w CI zadanie `firmware-s3`), odrzucenie obrazu z innego układu, nawigacja dotykiem po zmianie wysokości okna.
+
+## Dodatek rc25 · dopracowany wygląd panelu
+
+- Przepływ energii: przewody świecą kolorem kanału, energia płynie jako świecące kropki z okresową „kometą”, kierunek pokazuje okrągły znacznik ze strzałką. Węzeł pulsuje, aktywne urządzenia mają poświatę, słońce obraca się powoli przy produkcji PV. Ruch zatrzymuje przycisk „Wstrzymaj ruch”, utrata połączenia i ustawienie systemu „ogranicz ruch”.
+- Wykresy: wygładzone linie bez przesterowań (krzywa monotoniczna, nie dorysowuje wartości spoza pomiaru), gradientowe wypełnienia, poświata linii, znacznik wybranej godziny i ostatniej próbki. Na wykresach godzinowych pas minimum–maksimum jako jednolite pole. Przerwy w danych nadal widać jako przerwy.
+- Sparkline'y na Przeglądzie z wypełnieniem i punktem bieżącej wartości, równa grubość linii. Pierścień Direct/Flood, słupki dób i archiwum z zaokrągleniami i gradientem; zmiany w porównaniu okresów jako kolorowe etykiety.
+- Karty, nagłówek, zakładki i przyciski z delikatnym gradientem, cieniem i rozmyciem tła. Kolorystyka, układ, dane, identyfikatory i działanie bez zmian. Panel po kompresji +2,4 kB.
