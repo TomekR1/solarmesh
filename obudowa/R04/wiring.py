@@ -18,7 +18,8 @@ ax.add_patch(FancyBboxPatch((-100,-79),200,158,boxstyle='round,pad=0,rounding_si
 # korytka
 for x0,x1,y0,y1 in lay['ribs']: rect(x0,x1,y0,y1,fc='#9a9a9a',ec='none')
 # moduly
-rect(-84.4,2.2,-45.7,29.7,fc='#dfe6f5',ec='#3b5aa0',lw=1.5); label(-41,-2,'AKUMULATOR 3×21700 (Flex)',fontsize=11,color='#3b5aa0',weight='bold')
+rect(-84.4,2.7,-45.7,29.7,fc='#dfe6f5',ec='#3b5aa0',lw=1.5); label(-41,-2,'AKUMULATOR 3×21700 (Flex)',fontsize=11,color='#3b5aa0',weight='bold')
+rect(-38.5,-33.9,-22.2,-18.6,fc='#ff7043',ec='#bf360c',lw=1); label(-36.2,-26.5,'DS18B20',fontsize=6.5,color='#bf360c')
 label(-41,6,'element bierny – najbliżej anteny',fontsize=8.5,color='#3b5aa0')
 label(-80,-22,'P−',fontsize=12,weight='bold',color='#1d3c8f'); label(-1,-22,'P+',fontsize=12,weight='bold',color='#b00')
 rect(33.5,73.5,-69,-24,fc='#d9eef8',ec='#1f6f9c',lw=1.5); label(53.5,-50,'ŁADOWARKA (D)',fontsize=10,color='#1f6f9c',weight='bold')
@@ -70,6 +71,7 @@ w(16,'koncentryk 868: N → IPEX E22P (szczelina przy ścianie)','#c9a400',[(-71
 w(17,'koncentryk Wi-Fi: U.FL ESP → SMA','#42a5f5',[(-13,60),(-13,K7),(50,K7),(56,68)],20+17,'pigtail U.FL–SMA',lw=3)
 w(18,'zasilanie zewn. (opcja): dławik → USB-C ładowarki','#43a047',[GL,(K2-1.5,64),(K2-1.5,K6-3),(K3-3,K6-3),(K3-3,-33.9),(8,-33.9)],17+10,'kabel USB-C',ls='--',lw=2)
 w(19,'masa ekranu: E22P pin 12 (GND) → oczko M3 na blasze A','#795548',[(ES(12),66.65),(ES(12),68.6),(-33,68.6),(-28.5,64)],17,'0,5 mm² + oczko M3',lw=2)
+w(20,'DS18B20 w koszyku → IO5 (J1-5) + GND (J1-22)','#ff7043',[(-36.19,-20.38),(-4,-20.38),(-4,31.4),(-4,37.0),(-1.78,38.8)],57,'2 × 0,14 mm² w koszulce',lw=2)
 def plen(pts): return sum(math.dist(pts[i],pts[i+1]) for i in range(len(pts)-1))
 rows=[]
 for r in W:
@@ -104,7 +106,10 @@ notes=['Kolejność: najpierw przewody w korytkach (biegną POD tackami), potem 
 'Sygnały SPI tylko przez dolne wycięcie, zasilanie radia tylko przez górne okno – nic innego do komory.',
 '19 – masa ekranu: Al się nie lutuje → oczko M3 w otworze blachy A + podkładki ząbkowane po obu stronach.',
 '      Daszek C dociśnięty do krawędzi A i B; pewniej: pasek taśmy miedzianej na styku C–A. Laminat FR4 1 mm = lutujesz.',
-'E22P: pady 11/12 przy blasze A (2,61 mm od końca), 4–11 i 12–19 co 2,54, przerwa 7,6 mm, 1–3 i 20–22 przy IPEX.']
+'E22P: pady 11/12 przy blasze A (2,61 mm od końca), 4–11 i 12–19 co 2,54, przerwa 7,6 mm, 1–3 i 20–22 przy IPEX.',
+'20 – DS18B20 w oknie przegrody koszyka (między górnym i środkowym ogniwem), nóżkami do góry. Zasilanie pasożytnicze:',
+'      nóżki 1 (GND) i 3 (VDD) razem do GND, nóżka 2 (DQ) do IO5. Rezystor 4,7 kΩ między J1-5 a J1-2 (3V3), przy ESP.',
+'      Przewód rowkiem nad przegrodą, przy końcu koszyka w dół i przez przerwę w żebrze K9. Panel „brak pomiaru” = daj VDD na 3,3 V.']
 for s in notes: tx.text(0,y,s,fontsize=9,va="top"); y-=0.0255
 plt.savefig('Przewody_R04.png',dpi=110)
 for r in rows: print(r[0],r[3],r[1])

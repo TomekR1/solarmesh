@@ -8,7 +8,7 @@ def cy(c,r,p0,p1):
     p0,p1=np.array(p0,float),np.array(p1,float); v=p1-p0; h=np.linalg.norm(v)
     m=trimesh.creation.cylinder(radius=r,height=h,sections=40)
     T=trimesh.geometry.align_vectors([0,0,1],v/h); m.apply_transform(T); m.apply_translation((p0+p1)/2); return m
-f=trimesh.load('../old/01_R03/R03/druk/06_Flex_3x21700.stl'); b=f.bounds
+f=trimesh.load('druk/06_Flex_3x21700_R04_czujnik.stl'); b=f.bounds   # koszyk R04: komory +0,5 mm, okno DS18B20
 f.apply_translation([-84.4-b[0][0],-45.7-b[0][1],10.5-b[0][2]]); f.export('asm_flex.stl')
 # ogniwa 21700: komory koszyka 21,4 x 69 mm (zmierzone na STL), leza na dnie (z 12,5)
 cells=[cy(None,10.7,[-71.5,yc,23.2],[-1.5,yc,23.2]) for yc in (-32.76,-8.0,16.76)]   # komory koszyka 21,4 mm, dno z 12,5
@@ -31,7 +31,13 @@ parts={
  'GLin':trimesh.util.concatenate([cy(None,10.4,[74,76,24],[74,71,24]),cy(None,4,[74,71,24],[74,62,24])]),
  'USBplug':bx(47.75,75,45.5,57.5,28.6,35),
  'srubaMasy':cy(None,3.2,[-31.6,lay['GH'][0],lay['GH'][1]],[-24.0,lay['GH'][0],lay['GH'][1]]),
+ # DS18B20 TO-92 w oknie przegrody miedzy ogniwem 1 i 2 (koszyk x 35,4 -> korpus -36,19; przegroda y -20,38)
+ 'DS18B20':bx(-36.19-2.3,-36.19+2.3,-20.38-1.85,-20.38+1.85,20.7,25.7),
+ 'DS18B20nozki':bx(-36.19-1.4,-36.19+1.4,-20.38-0.3,-20.38+0.3,25.7,30.2),
 }
+# przewod czujnika (2 zyly w koszulce, fi 2): rowek nad przegroda -> koniec koszyka -> nad ogniwami 2 i 3 -> K9 -> J1-5
+troute=[(-36.19,-20.38,30.4),(-4,-20.38,30.4),(-4,-20.38,35.1),(-4,31.4,35.1),(-4,31.4,6),(-4,37.0,6),(-1.78,38.8,6),(-1.78,38.8,21.5)]
+parts['przewodDS']=trimesh.boolean.union([cy(None,1.0,troute[i],troute[i+1]) for i in range(len(troute)-1)]+[trimesh.creation.icosphere(2,1.0).apply_translation(p) for p in troute[1:-1]],engine='manifold')
 # lby srub tacek M3x8 (fi5,5x3) i M2x6 INA (fi3,8x1,6)
 heads=[]
 for k,v in lay['posts'].items():
@@ -48,7 +54,7 @@ route=[(-71,-56,26),(-71,-51,26),(-77,-46,31),(-84,-42,33.6),(-91.3,-34,30),(-91
 parts['coax868']=trimesh.util.concatenate([cy(None,0.95,route[i],route[i+1]) for i in range(len(route)-1)])
 for i,st in enumerate(stations): parts['sruby%d'%i]=station(st,axle+pin)
 for n,m in parts.items(): m.export('asm_x_%s.stl'%n)
-EXPECT={('lbySrub','tray'),('lbySrub','esp'),('lbySrub','ina'),('lbySrub','lad')}   # leb lezy na tacce/plytce
+EXPECT={('DS18B20','cells'),('lbySrub','esp'),('lbySrub','ina'),('lbySrub','lad')}   # leb lezy na tacce/plytce
 if __name__=='__main__':
     P_={n:L(n) for n in ['body','lid','tray','esp','ina','lad','alA','alB','alC','flex','cells']}
     P_.update({n:L('x_'+n) for n in parts})

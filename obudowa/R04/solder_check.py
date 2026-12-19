@@ -8,7 +8,7 @@ Z={
  'ESP_J3_luty':bx(-13.5,43,64.2-1.5,64.2+1.5,17.5,28.5),
  'INA_CH_luty':bx(38.5,70,-8.35-1.5,-8.35+1.5,16.3,18.3),
  'INA_I2C_luty':bx(45,64,19.7-1.5,19.7+1.5,16.3,18.3),
- 'aku_P+':bx(2.2,8.3,-17.5,2.7,12,28),'aku_P-':bx(-89.8,-84.4,-20,5,12,28),
+ 'aku_P+':bx(2.7,8.3,-17.5,2.7,12,28),'aku_P-':bx(-89.8,-84.4,-20,5,12,28),
 }
 others=['cells','body','tray','esp','ina','lad','alA','alB','alC','flex','x_coax868','x_Nin','x_srubaMasy','x_lbySrub','x_opaski','x_IPEXwtyk','lid']
 bad=0

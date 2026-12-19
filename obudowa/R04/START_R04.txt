@@ -24,7 +24,9 @@ DRUK (P1S, PETG, bez podpór – sprawdzone: nawisy tylko jako mostki)
 11_Dzwignia_x7       na boku jak w STL, 100%
 12_Kablak_x7         jak w STL (ramiona i poprzeczka leżą na stole), 100%  (12B o 0,3 mm dłuższy – gdyby zamek domykał się za ciężko)
 05 / 13 / 14 / 15    tacki E22P / ESP32-S3 / INA3221 / ładowarka (D), płasko
-Z R03 bez zmian: 03 krzyżak, 04 dystanse, 08 uszczelka TPU, 09 siodła, 10 sworznie, 06 Flex
+06_Flex_3x21700_R04_czujnik  koszyk z R03: komory szersze o 0,5 mm i dłuższe o 0,5 mm (lżej wchodzą ogniwa),
+                     okno na DS18B20 w przegrodzie między górnym i środkowym ogniwem; druk jak dotąd
+Z R03 bez zmian: 03 krzyżak, 04 dystanse, 08 uszczelka TPU, 09 siodła, 10 sworznie
 
 ŚRUBY (zwykłe M3, wkręcane w otwory pilotowe 2,6 mm – gwint robi się sam)
 - zamek, oś dźwigni:       M3 x 16  x7 (łeb najwyżej 3 mm: imbus DIN 912 albo soczewkowy)
@@ -50,6 +52,7 @@ przy ścianie, w dół, między ścianą a słupkiem blachy B do komory. Nadmiar
 KOLEJNOŚĆ MONTAŻU (miejsce na lutowanie sprawdzone na modelu)
 1. Gniazdo N (nakrętka z zewnątrz), SMA (nakrętka z zewnątrz), dławik (nakrętka od środka w kieszeni).
 2. Przewód 7 (BAT− → P−) w korytko K4 i dwie opaski 4,8 mm pod mostki – PRZED koszykiem (K4 jest pod nim).
+   DS18B20 włóż w okno przegrody nóżkami do góry (przewód 20) – zanim włożysz ogniwa; ogniwa go dociskają.
 3. Koszyk Flex z ogniwami (P+ / P− przylutowane wcześniej), opaski przez przerwy w ogranicznikach, dociągnij.
    Bezpiecznik F1 w korytku K3. Pozostałe przewody w korytka K2–K9 – zanim przykręcisz tacki.
 4. INA: wszystkie przewody przylutuj NA STOLE (od góry w otwory), potem płytka na tackę, tacka do korpusu.
@@ -74,6 +77,7 @@ DO SPRAWDZENIA PO PRZYJŚCIU CZĘŚCI
 
 UWAGI NA DACH
 - Mróz: CN3791 nie ma czujnika temperatury, ładuje też poniżej 0 °C (ogniwa tracą pojemność).
-  Rozwiązanie na później: czujnik temperatury pakietu i odcinanie panelu z firmware.
+  Od firmware rc23 DS18B20 mierzy temperaturę pakietu, panel ostrzega o ładowaniu na mrozie.
+  Samo odcięcie ładowania wymaga jeszcze tranzystora na plusie panelu.
 - Wilgoć: gdyby zbierała się para – odpowietrznik membranowy M12 w dolnej ścianie komory RF (x ≈ −50).
 - Antena: najlepiej krótki kabel N–N i antena wyżej na maszcie, dalej od obudowy. Maszt uziemiony.
