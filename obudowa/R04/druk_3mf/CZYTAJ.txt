@@ -1,0 +1,16 @@
+SQ6RT Solar R04 – projekty Bambu Studio (P1S, dysza 0,4)
+
+Otwórz plik w Bambu Studio (Plik → Otwórz projekt / przeciągnij). Każdy plik to jedna płyta, ustawione:
+drukarka Bambu Lab P1S 0.4 · proces 0.20mm Standard @BBL X1C · filament Generic PETG (uszczelka: Generic TPU)
+· płyta Textured PEI · bez podpór · części już ułożone do druku.
+
+Zmiany względem standardu (Bambu Studio pokaże proces jako zmodyfikowany):
+ 1 Próba zamka       – 5 obrysów, 30 %; dźwignia i kabłąki 100 % (ustawienie obiektu). Drukuj najpierw.
+ 2 Korpus            – 5 obrysów, 30 %
+ 3 Pokrywa           – 3 obrysy, 25 %
+ 4 Tacki, koszyk, 7 dźwigni, 7 kabłąków – 3 obrysy, 25 %; dźwignie i kabłąki 100 %
+ 5 Uszczelka         – TPU, ustawienia standardowe; TPU z zewnętrznej szpuli, nie przez AMS
+ 6, 7 (R03, opcja)   – krzyżak 4 obrysy 30 %; siodła, sworznie, dystanse 4 obrysy 40 % (trzymają stację na maszcie)
+
+Inny PETG? Zmień filament w projekcie – obrysy i wypełnienie zostaną.
+Za ciężko domyka się zamek na próbie? Do płyty 4 dołóż 12B zamiast 12.

@@ -15,3 +15,8 @@ Czujnik temperatury akumulatora obsługuje firmware od 6.6-rc23 (środowisko `SQ
 Rysunki: `grafiki.py` (schematy G1–G3 z `przewody.json`), `kroki.py` (rendery kroków montażu), `czesci.py` (arkusz części),
 `instrukcja.py` (HTML → PDF w Chrome). `r03asm.py` wyciąga siodła, sworznie, krzyżak i dystanse z `Zlozenie_R03.step`
 do `r03asm/` – R04 ma ten sam obrys, prowadnice i rozstaw krzyżaka (kroki.py sprawdza, że nic nie wchodzi w korpus).
+
+Projekty Bambu Studio (P1S 0.4, PETG/TPU, obrysy i wypełnienie ustawione, części ułożone): `druk_3mf/*.3mf`, opis w `druk_3mf/CZYTAJ.txt`.
+Płyta 4 (tacki, koszyk, zamki) nie jest tu dołączona, bo zawiera koszyk Flex – robi ją `b3mf/make_3mf.py`.
+Generator `b3mf/` korzysta z profili BBL z BambuStudio (tag v02.00.02.57) i szablonu `template_project_settings.json`
+(Metadata/project_settings.config z resources/calib/pressure_advance/auto_pa_line_single.3mf) – oba spoza repozytorium.
