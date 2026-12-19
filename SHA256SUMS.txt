@@ -1,0 +1,6 @@
+d2e3849872c42c4c9ce40efacaa914c0383b89b4548e7e3debc4ff4ff0234f99  SolarMesh-6.6-rc25-S3-app.bin
+ef2fcdfe3771a37ca250e911c2c3a417733d16e3ee8e9cf169734852fd5c0988  SolarMesh-6.6-rc25-S3-merged.bin
+d303f3d8b343d4d5c451d7b44053259aee450ea4af817406c8e8da180d429b64  SolarMesh-6.6-rc25-app.bin
+a6fb0d0a913f8c113f7a1333e4611f3f163e4e4ca248b67b4c4c1e68bc0ca85a  SolarMesh-rc25-OTA.command
+f79cc312e297a4f5d1e2f1ad798a9acc4525854e0836cd0f3da3b50cdd301969  SolarMesh-rc25-S3-USB.command
+d8b8bee7f7b1678d7ce62e459cb6c57c3bbfa128e55e685c03c2215aefe957d7  SolarMesh-rc25-USB.command
