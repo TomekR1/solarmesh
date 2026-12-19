@@ -1,6 +1,8 @@
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert'),crypto=require('crypto');
 (async()=>{
  const bin=fs.readFileSync(process.argv[2]||'.pio/build/SQ6RT_C3_E22P/firmware.bin');
+ // Pass the S3 application path and --s3 for the R04 build.
+ const s3=process.argv.includes('--s3'),model=s3?'ESP32-S3 N16R8':'ESP32-C3 SuperMini';
  const hash=crypto.createHash('sha256').update(bin).digest('hex');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});
  try {
@@ -11,7 +13,8 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
  const sample=Array(61).fill('0');Object.assign(sample,{0:'600',5:'400',7:'0',13:'1',23:'0.0.0.0',25:'50',26:'3300',27:'2',28:'2',31:'2',36:'12',37:'200',38:'2.40',41:'3.94',42:'150',43:'0.59',46:'5',47:'98',48:'0.49',51:'100',52:'-50',54:'1',55:'RF OK'});
  await p.route('http://solar.test/**',async route=>{
   const req=route.request(),u=new URL(req.url());
-  const send=(body,status=200)=>route.fulfill({body:String(body),status,contentType:'text/plain'});
+  const send=(body,status=200)=>route.fulfill({body:String(body),status,contentType:'text/plain',
+   headers:u.pathname==='/data'?{'X-Solar-Target':s3?'9,6553600':'5,1310720'}:{}});
   if(u.pathname==='/')return route.fulfill({body:require('child_process').execFileSync('node',['small.cjs']),contentType:'text/html'});
   if(u.pathname==='/boot'){
    if(!done&&++preboot===1)return route.abort();
@@ -64,8 +67,16 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
  assert((await p.innerText('#alert66')).includes('Awaria radia'));
  assert((await p.evaluate(()=>report66)).includes('Start RF'));
  await p.evaluate(()=>show(4));p.on('dialog',d=>d.accept());
+ assert.equal(await p.innerText('#board'),model);
+ assert.equal(await p.textContent('#otaBoard'),model);
+ assert.equal(await p.textContent('#busPins'),s3?' · SDA 8 · SCL 9':' · SDA 20 · SCL 21');
+ assert.equal(bin[12],s3?9:5);
+ const foreign=Buffer.from(bin);foreign[12]=s3?5:9;
+ await p.setInputFiles('#file',{name:'other.bin',mimeType:'application/octet-stream',buffer:foreign});
+ await p.waitForFunction(m=>document.querySelector('#otaText').textContent.includes(m),model);
+ assert(await p.isDisabled('#upload'));
  await p.setInputFiles('#file',{name:'bad.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(500)});
- await p.waitForFunction(()=>document.querySelector('#otaText').textContent.includes('ESP32-C3'));
+ await p.waitForFunction(m=>document.querySelector('#otaText').textContent.includes(m),model);
  await p.setInputFiles('#file',{name:'app.bin',mimeType:'application/octet-stream',buffer:bin});
  await p.waitForFunction(hash=>document.querySelector('#approval').textContent.includes(hash),hash);
  assert(!(await p.innerText('#approval')).includes('svc ota'));

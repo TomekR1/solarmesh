@@ -306,7 +306,8 @@ struct FirmwareUpload {
     if (!offset) {
       // IDF application descriptor follows the first segment header. Bootloaders do not contain it here.
       if (!slot || n<288 || bytes[0]!=0xe9 || !bytes[1] || bytes[1]>16 ||
-          bytes[12]!=5 || bytes[13]!=0 || memcmp(bytes+32,"\x32\x54\xcd\xab",4)) {
+          (bytes[12] | (bytes[13]<<8))!=CONFIG_IDF_FIRMWARE_CHIP_ID ||
+          memcmp(bytes+32,"\x32\x54\xcd\xab",4)) {
         error=ESP_ERR_INVALID_ARG; return false;
       }
       error=esp_ota_begin(slot, OTA_WITH_SEQUENTIAL_WRITES, &handle);
@@ -578,6 +579,10 @@ void setupRoutes() {
     String body;
     if (!body.reserve(3200)) {web.send(503);return;}
     char buf[256]{};
+    // Supply the panel with the image target even on the LoRa fault path.
+    const auto* next=esp_ota_get_next_update_partition(nullptr);
+    snprintf(buf,sizeof(buf),"%u,%u",unsigned(CONFIG_IDF_FIRMWARE_CHIP_ID),next?unsigned(next->size):0u);
+    web.sendHeader("X-Solar-Target",buf);
     status(buf);
     body += buf;
     body += "\n";

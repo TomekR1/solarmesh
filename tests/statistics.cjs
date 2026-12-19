@@ -61,7 +61,20 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
   for(const w of [320,390,720,780,800,1024,1440]){
    await page.setViewportSize({width:w,height:820});
    for(const i of [0,1,2,3,4]){
-    await page.evaluate(i=>show(i),i);
+    const issue=await page.evaluate(i=>{
+     const tabs=document.getElementById('tabs');
+     tabs.children[i].click();
+     if(tabs.children[i].getAttribute('aria-current')!=='true')return 'tab';
+     for(const link of document.querySelectorAll('section:not([hidden]) [data-jump]')){
+      link.click();
+      const card=document.getElementById(link.dataset.jump).closest('article');
+      const top=card.getBoundingClientRect().top,nav=tabs.getBoundingClientRect();
+      if(document.activeElement!==card||top<0||top+44>innerHeight||
+         (nav.top<top+44&&nav.bottom>top+1))return link.dataset.jump;
+     }
+     return '';
+    },i);
+    assert(!issue,'navigation '+issue+' at '+w);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+w+' tab '+i);
    }
   }

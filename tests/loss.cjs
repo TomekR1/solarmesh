@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
      if(url.startsWith('/ota/start'))return new Response('77|'+window.size);
      if(url.includes('finish=1'))throw Error('dropped');
     }
-    return new Response(url==='/diag'?Array(66).fill(0).join('|'):url==='/data'?'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX':'');
+    return new Response(url==='/diag'?Array(66).fill(0).join('|'):url==='/data'?'WiFi=192.168.0.111 BLE=0 left=650s mode=STA policy=3\n{}\n{}\n869.618,62.5,8,8\n\nRX':'',{headers:{'X-Solar-Target':'5,1310720'}});
    };
   });
   await p.goto('http://solar.test/');

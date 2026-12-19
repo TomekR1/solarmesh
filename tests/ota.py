@@ -1,5 +1,5 @@
 """Run firmware upload state machine with fake IDF slots and OpenSSL hash adapter."""
-import pathlib,subprocess,tempfile
+import pathlib,subprocess,tempfile,sys
 base=pathlib.Path(__file__).resolve().parents[1]
 s=(base/'variants/sq6rt/Manage.cpp').read_text()
 route=s.split('web.on("/ota/start",HTTP_POST,[](){')[1].split('  });')[0]
@@ -53,7 +53,8 @@ bool scanning,verified,pending;
 bool allowed(){return verified;}
 bool roofPending(){return pending;}
 unsigned esp_random(){return 12;}
-esp_partition_t target{0x140000};
+constexpr size_t capacity=CONFIG_IDF_FIRMWARE_CHIP_ID==9?0x640000:0x140000;
+esp_partition_t target{capacity};
 auto esp_ota_get_running_partition()->esp_partition_t*{return nullptr;}
 auto esp_ota_get_next_update_partition(void*)->esp_partition_t*{return &target;}
 struct Server {
@@ -67,7 +68,7 @@ int main(int argc,char** argv){
  web.hash=argv[2];web.len="1300000";
  beginUpload();assert(!ota.active());
  verified=true;pending=true;beginUpload();assert(web.status==409&&!ota.active());
- pending=false;web.len="2000000";beginUpload();assert(web.status==400&&!ota.active());
+ pending=false;web.len=to_string(capacity+1).c_str();beginUpload();assert(web.status==400&&!ota.active());
  web.len="1300000";beginUpload();assert(web.status==200&&ota.session==13&&ota.expected==argv[2]);
  ota.offset=1536;beginUpload();assert(web.status==200&&ota.offset==1536);
  web.hash=string(64,'b');beginUpload();assert(web.status==409&&ota.offset==1536);
@@ -76,11 +77,12 @@ int main(int argc,char** argv){
 
  ifstream f(argv[1],ios::binary);
  vector<uint8_t> image((istreambuf_iterator<char>(f)),istreambuf_iterator<char>());
- esp_partition_t slot{0x140000};
+ esp_partition_t slot{capacity};
+ assert(image.size()>=288 && image.size()<=capacity && image[12]==CONFIG_IDF_FIRMWARE_CHIP_ID);
  auto start=[&](){ota.clear();ota.slot=&slot;ota.expected=argv[2];ota.total=image.size();};
  start();assert(!ota.finish());
  auto bad=image;bad[32]=0;assert(!ota.append(encode(bad.data(),1536)));assert(!begun);
- bad=image;bad[12]=0;assert(!ota.append(encode(bad.data(),1536)));assert(!begun);
+ bad=image;bad[12]=CONFIG_IDF_FIRMWARE_CHIP_ID==9?5:9;assert(!ota.append(encode(bad.data(),1536)));assert(!begun);
  assert(!ota.append(encode(image.data(),1024)));
  start();assert(ota.append(encode(image.data(),1536)));assert(!ota.finish());assert(!switched);
  for(int i=-1;i<2;i++){
@@ -95,12 +97,14 @@ int main(int argc,char** argv){
    assert(ota.finish()==(i>0));
    assert(switched==(i>0));
  }
- puts("PASS: firmware upload, C3 descriptor, partial data, abort, image SHA-256, boot slot only after correct digest");
+ puts("PASS: firmware upload, chip and application descriptor, partial data, abort, image SHA-256, boot slot only after correct digest");
 }
 '''
 import hashlib
-app=base/'.pio/build/SQ6RT_C3_E22P/firmware.bin'
+# Optional S3 run with the SQ6RT_S3_E22P application as the argument.
+s3=len(sys.argv)>1
+app=pathlib.Path(sys.argv[1]) if s3 else base/'.pio/build/SQ6RT_C3_E22P/firmware.bin'
 with tempfile.TemporaryDirectory() as d:
     exe=pathlib.Path(d)/'ota'
-    subprocess.run(['g++','-std=c++11','-Wno-deprecated-declarations','-x','c++','-','-lcrypto','-o',exe],input=code,text=True,check=True)
+    subprocess.run(['g++','-std=c++11',f'-DCONFIG_IDF_FIRMWARE_CHIP_ID={9 if s3 else 5}','-Wno-deprecated-declarations','-x','c++','-','-lcrypto','-o',exe],input=code,text=True,check=True)
     subprocess.run([exe,app,hashlib.sha256(app.read_bytes()).hexdigest()],check=True)

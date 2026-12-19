@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
  const sample=Array(61).fill('0');Object.assign(sample,{0:'600',5:'400',7:'0',13:'1',23:'0.0.0.0',25:'50',26:'3300',27:'2',28:'2',31:'2',36:'12',37:'200',38:'2.40',41:'3.94',42:'150',43:'0.59',46:'5',47:'98',48:'0.49',51:'100',52:'-50',54:'1',55:'RF OK'});
  await p.route('http://solar.test/**',async route=>{
   const req=route.request(),u=new URL(req.url());
-  const send=(body,status=200)=>route.fulfill({body:String(body),status,contentType:'text/plain'});
+  const send=(body,status=200)=>route.fulfill({body:String(body),status,contentType:'text/plain',headers:u.pathname==='/data'?{'X-Solar-Target':'5,1310720'}:{}});
   if(u.pathname==='/')return route.fulfill({path:'variants/sq6rt/panel.html',contentType:'text/html'});
   if(u.pathname==='/boot'){
    if(!done)return send('6.6-rc6|a|'+hash+'|ready|700|16|');

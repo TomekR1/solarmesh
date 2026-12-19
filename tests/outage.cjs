@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
    Date.now=()=>now+t;
    window.setTimeout=(fn,ms,...a)=>ms===1200?timer(fn,1200,...a):ms<10000?timer(()=>{t+=ms;fn(...a)},1):timer(fn,ms,...a);
    window.fetch=async (url,opts)=>{
-     const answer=(s)=>new Response(String(s));
+     const answer=(s)=>new Response(String(s),{headers:{'X-Solar-Target':'5,1310720'}});
      if(url==='/boot'){
        if(t<61000)throw new TypeError('offline');
        if(finished)return answer('6.6-rc23|a0000002|'+elf+'|ready|80|17|');
