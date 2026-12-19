@@ -55,7 +55,7 @@ def page(body, wide=False, title=''):
 # ---------------- 1. okladka
 page(f"""
 <h1>SQ6RT Solar R04</h1>
-<div class="sub">Instrukcja montażu stacji solarnej MeshCore · obudowa v10 · firmware od 6.6-rc24 (SQ6RT_S3_E22P) · grudzień 2026</div>
+<div class="sub">Instrukcja montażu stacji solarnej MeshCore · obudowa v10 · firmware od 6.6-rc25 (SQ6RT_S3_E22P) · grudzień 2026</div>
 <div class="cover-hero"><img class="img" src="okladka_wnetrze.png"><img class="img" src="okladka_zamknieta.png"></div>
 <div class="grid2">
 <div>
@@ -275,22 +275,19 @@ page("""
 <div class="box warn small"><b>Przed pierwszym włączeniem</b> – multimetrem, bez ogniw i bez panelu:
 brak zwarcia 5 V–GND (ESP J1-21/J1-22 i E22P pady 9+10/11) oraz P+–P−; kanały INA nie są połączone ze sobą (VIN− to wyjścia boczników, nie masa);
 minusy PV−, BAT− i GND 5 V idą bezpośrednio, poza INA; F1 włożony; antena 868 albo obciążenie 50 Ω na gnieździe N.</div>
-<h3>Pierwsze wgranie firmware – tylko raz, na nową, gołą płytkę ESP</h3>
+<h3>Pierwsze wgranie firmware przez USB – nowa płytka ESP</h3>
 <ol class="small">
-<li>Obraz: GitHub → repozytorium <b>TomekR1/solarmesh</b> → Actions → ostatni zielony przebieg <b>build</b> na gałęzi <b>feature/solar-66</b> → Artifacts → <b>solarmesh-s3</b> (wersja od rc24 – starsza wersja S3 nie przyjmie aktualizacji OTA).
-W ZIP-ie jest <code>firmware-merged.bin</code> i <code>SHA256SUMS</code>. Sprawdź: <code>shasum -a 256 firmware-merged.bin</code> ma dać tę samą sumę.</li>
-<li>esptool: z instalacji PlatformIO albo osobno:
-<pre>python3 -m venv ~/esptool-venv &amp;&amp; ~/esptool-venv/bin/pip install esptool==4.8.1</pre></li>
-<li>Płytkę bez przewodów podłącz złączem <b>USB</b> (nie COM) i odczytaj port: <code>ls /dev/cu.usbmodem*</code>. Gdy płytka nie odpowiada: przytrzymaj BOOT, naciśnij RST, puść BOOT.</li>
-<li>Najpierw kopia całej pamięci (zasada: nic bez kopii), potem zapis. W miejsce PORT wpisz port z punktu 3:
-<pre>cd ~/Downloads/solarmesh-s3
-E=~/esptool-venv/bin/esptool.py
-mkdir -p ~/Documents/SQ6RT-USB-backups
-$E --chip esp32s3 --port PORT read_flash 0 0x1000000 ~/Documents/SQ6RT-USB-backups/s3.bin
-$E --chip esp32s3 --port PORT write_flash 0x0 firmware-merged.bin</pre></li>
+<li>Pobierz <b>SolarMesh-rc25-S3-USB.command</b> (albo nowszy) z gałęzi <b>firmware</b>: <code>github.com/TomekR1/solarmesh/tree/firmware</code>, bez logowania.
+Suma ma się zgadzać z <code>SHA256SUMS.txt</code>: <code>shasum -a 256 ~/Downloads/SolarMesh-rc25-S3-USB.command</code>.</li>
+<li>Płytkę bez przewodów podłącz złączem <b>USB</b> (nie COM). Inne płytki ESP odłącz od komputera.</li>
+<li>W Terminalu:
+<pre>bash ~/Downloads/SolarMesh-rc25-S3-USB.command</pre>
+Skrypt sprawdza, czy to ESP32-S3 z 16 MB pamięci, robi kopię całych 16 MB do <code>~/Documents/SQ6RT-USB-backups</code> i zapisuje dopiero po wpisaniu TAK.
+Potem pokazuje start firmware i na życzenie dane pierwszego logowania (<code>svc keys</code>). esptool bierze z PlatformIO albo z <code>~/esptool-venv</code>; gdy go brak, proponuje instalację.</li>
+<li>Płytka nie odpowiada: przytrzymaj BOOT, naciśnij RST, puść BOOT i uruchom skrypt jeszcze raz. Kilka urządzeń przy komputerze: dodaj <code>--port /dev/cu.…</code>.</li>
 </ol>
-<div class="box red small"><b>Uwaga.</b> <code>firmware-merged.bin</code> zapisuje pamięć od adresu 0 i kasuje NVS – ustawienia i klucze węzła. Dlatego tylko pierwszy raz, na nowej płytce.
-Każda następna aktualizacja wyłącznie przez OTA z panelu (plik aplikacji, nie „merged”). Narzędzie Wgraj-USB.command z repozytorium jest dla ESP32-C3 – nie używaj go do S3.</div>
+<div class="box red small"><b>Uwaga.</b> Na płytce bez SolarMesh skrypt zapisuje pełny obraz od adresu 0 (bootloader, partycje, aplikacja) i czyści NVS. Na płytce z SolarMesh zapisuje samą aplikację – ustawienia i klucze zostają.
+Kopię wgrasz z powrotem opcją <code>--przywroc PLIK.bin</code>. Każda następna aktualizacja przez OTA z panelu, plikiem <code>SolarMesh-…-S3-app.bin</code>. Wgraj-USB.command bez „S3” w nazwie jest dla ESP32-C3.</div>
 <h3>Sprawdzenie na stole (konsola USB)</h3>
 <p class="small">Po montażu: przed podłączeniem USB do komputera <b>odepnij przewód 8</b>. Konsola: <code>screen /dev/cu.usbmodem* 115200</code> (wyjście: Ctrl+A, K, Y).
 Polecenia z START.txt w repozytorium, każde osobno:</p>

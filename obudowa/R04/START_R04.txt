@@ -73,9 +73,11 @@ KOLEJNOŚĆ MONTAŻU (miejsce na lutowanie sprawdzone na modelu)
 11. Krzyżak 03 (4 x M3 x 14 + podkładka), panel na dystansach 04, maszt w wycięciach V siodeł, obejmy przez kanały siodeł.
 
 FIRMWARE
-- Pierwsze wgranie: firmware-merged.bin z artefaktu solarmesh-s3 (GitHub Actions, wersja od rc24), esptool, adres 0x0 – TYLKO na nową,
-  gołą płytkę (zapis od adresu 0 kasuje NVS: ustawienia i klucze). Najpierw kopia: read_flash 0x0 0x1000000.
-- Później wyłącznie OTA z panelu. Wgraj-USB.command z repozytorium jest dla ESP32-C3, nie dla S3.
+- Pierwsze wgranie: SolarMesh-rc25-S3-USB.command (lub nowszy) z gałęzi firmware, bez logowania do GitHuba.
+  Płytkę podłącz złączem USB (nie COM), w Terminalu: bash ~/Downloads/SolarMesh-rc25-S3-USB.command
+  Skrypt sprawdza ESP32-S3 16 MB, robi kopię całych 16 MB, zapisuje po wpisaniu TAK. Nowa płytka: pełny obraz
+  od 0x0 (czyści NVS). Płytka z SolarMesh: sama aplikacja, ustawienia i klucze zostają.
+- Później wyłącznie OTA z panelu (SolarMesh-...-S3-app.bin). Wgraj-USB.command bez „S3” w nazwie jest dla ESP32-C3.
 
 DO SPRAWDZENIA PO PRZYJŚCIU CZĘŚCI
 - ESP32-S3: tacka zrobiona na 63,5 x 28 mm (dokumentacja YD-ESP32-S3). Zmierz płytkę i sprawdź,
