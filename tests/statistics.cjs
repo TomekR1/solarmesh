@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
  try{
-  const page=await b.newPage({viewport:{width:390,height:844}}),errors=[];
+  const page=await b.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const d=Array(66).fill(0);
   Object.assign(d,{0:2400,13:1,25:50,26:3300,27:8,28:60,36:12,37:200,38:2.4,41:4.04,42:350,43:1.41,46:5,47:120,48:.6,51:50,52:50,53:1,65:1200000});
@@ -58,6 +58,16 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
   d[13]=0;records.length=0;peers.length=0;await page.evaluate(()=>refresh());
   assert.match(await val('quickState'),/Brak/);assert.match(await val('comNote'),/Za mało/);
   assert.equal((await diff())[1][1],'—');
+  // Simulate browser controls changing the viewport in the middle of a long tab.
+  await page.evaluate(()=>show(2));await page.waitForSelector('#plant');
+  await page.evaluate(()=>scrollTo(0,(document.scrollingElement.scrollHeight-innerHeight)/2));
+  await page.setViewportSize({width:390,height:680});
+  await page.waitForFunction(()=>innerHeight===680&&scrollY>100,null,{timeout:3000});
+  const service=await page.locator('#tabs button').nth(4).boundingBox();
+  assert(service&&service.y>=0&&service.y<1&&service.height>=44,'service tab pinned at top');
+  // Tap by coordinates so Playwright cannot scroll an obscured tab into view.
+  await page.touchscreen.tap(service.x+service.width/2,service.y+service.height/2);
+  await page.waitForSelector('#update',{timeout:3000});
   for(const w of [320,390,720,780,800,1024,1440]){
    await page.setViewportSize({width:w,height:820});
    for(const i of [0,1,2,3,4]){
@@ -79,6 +89,6 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
    }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: weighted RSSI/SNR, periods, incomplete data, chart, airtime metrics, CSV, peer filter and order, daily energy, Wp, offline sensor, display preferences, 7 widths');
+  console.log('PASS: weighted RSSI/SNR, periods, incomplete data, chart, airtime metrics, CSV, peer filter and order, daily energy, Wp, offline sensor, display preferences, touch navigation after resize, 7 widths');
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

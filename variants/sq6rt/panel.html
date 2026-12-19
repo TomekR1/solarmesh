@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1624">
 <title>SQ6RT Solar · Repeater</title>
 <style>
@@ -10,13 +10,14 @@
 :root{
  color-scheme:dark;--bg:#090f19;--box:#111b2b;--base:#0b1422;--line:#253347;
  --ink:#f2f6ff;--dim:#a4b4cb;--teal:#55e3c2;--sun:#ffbd63;--blue:#80b5ff;
- --gap:18px;--pad:24px;--nav:0px;--offset:96px;scroll-padding-top:var(--offset);scroll-padding-bottom:var(--nav)
+ --gap:18px;--pad:24px;--bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:96px;scroll-padding-bottom:var(--bottom)
 }
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;accent-color:var(--teal)}
-main,.bar{max-width:1264px;margin:auto;padding-inline:max(clamp(16px,3vw,32px),env(safe-area-inset-left),env(safe-area-inset-right))}
+main,.bar,.identity{max-width:1264px;margin:auto;padding-inline:max(clamp(16px,3vw,32px),env(safe-area-inset-left),env(safe-area-inset-right))}
 header{background:#0d1624;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .bar,.row,footer,.title,nav,nav button,h2,.ghost{display:flex;align-items:center}
-.bar,.row,footer{justify-content:space-between;gap:12px}
+.identity{display:contents}
+.bar,.identity,.row,footer{justify-content:space-between;gap:12px}
 .row,footer{flex-wrap:wrap}
 .title{gap:12px}
 .logo{width:43px;flex-shrink:0}
@@ -24,7 +25,7 @@ h1,h2,h3,p{margin:0}
 h1{font-size:21px;letter-spacing:-.7px;line-height:1.35}
 h1 span,.warm{color:var(--sun)}
 .title p{font-size:12px}
-#status{font-size:13px;font-weight:600;color:var(--teal);text-align:right;max-width:26%;overflow-wrap:anywhere}
+#status{order:1;font-size:13px;font-weight:600;color:var(--teal);text-align:right;max-width:26%;overflow-wrap:anywhere}
 #status span{display:block;color:var(--dim);font-size:12px;font-weight:450}
 #status:before{content:'';display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;margin:0 9px 2px 0;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 12%,transparent)}
 nav{gap:clamp(12px,2.2vw,32px)}
@@ -32,7 +33,7 @@ nav button{position:relative;gap:8px;justify-content:center;white-space:nowrap;c
 nav button svg{width:19px;height:19px}
 nav button[aria-current=true]{color:var(--teal)}
 nav button[aria-current=true]:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:currentColor;border-radius:3px 3px 0 0}
-main{padding-top:var(--pad);padding-bottom:var(--nav)}
+main{padding-top:var(--pad);padding-bottom:var(--bottom)}
 .grid,.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);min-width:0}
 .wide{grid-column:1/-1}
 article{min-width:0;background:var(--box);border:1px solid var(--line);border-radius:16px;padding:var(--pad);box-shadow:0 4px 14px #0001}
@@ -76,7 +77,7 @@ td,th{padding:10px;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:550;position:sticky;top:0;background:var(--box)}
 td:first-child,th:first-child{text-align:left}
 canvas{display:block;width:100%}
-#msg:not(:empty){position:fixed;bottom:calc(var(--nav) + 15px);left:50%;transform:translateX(-50%);background:var(--ink);color:#102332;box-shadow:0 8px 34px #0006;padding:14px 18px;border-radius:10px;max-width:95vw;width:max-content;z-index:6;overflow-wrap:anywhere}
+#msg:not(:empty){position:fixed;bottom:calc(var(--bottom) + 15px);left:50%;transform:translateX(-50%);background:var(--ink);color:#102332;box-shadow:0 8px 34px #0006;padding:14px 18px;border-radius:10px;max-width:95vw;width:max-content;z-index:6;overflow-wrap:anywhere}
 #rescue{border-color:var(--sun);margin-bottom:16px}
 @media(hover:hover){
  button:enabled:hover,.button:hover{background:#253851;border-color:#587291}
@@ -351,15 +352,18 @@ dialog p{margin-block:12px}
  .scene{min-height:185px}
  #profile{font-size:13px}
 }
-@media(max-width:860px){
- :root{--offset:12px;--nav:calc(65px + env(safe-area-inset-bottom));--gap:14px}
- header{position:static}
- .bar{padding-block:14px}
- nav{position:fixed;bottom:0;left:0;right:0;z-index:5;gap:0;box-shadow:0 -6px 26px #050a1333;border-top:1px solid var(--line);background:#0d1624;padding:0 max(6px,env(safe-area-inset-left),env(safe-area-inset-right)) env(safe-area-inset-bottom)}
- nav button{flex-direction:column;flex:1;gap:4px;height:64px;font-size:12px;padding:0 1px}
- nav button svg{width:21px;height:21px}
- nav button[aria-current=true]:after{inset:-1px 24% auto;border-radius:0 0 3px 3px}
+/* Keep only the tab row pinned when the station name scrolls away. */
+@media(max-width:860px),(max-width:1024px) and (max-height:520px){
+ :root{--tabs-height:46px;scroll-padding-top:calc(var(--tabs-height) + 12px)}
+ header,.bar{display:contents}
+ .identity{display:flex;align-items:center;padding-block:10px 6px;background:#0d1624}
+ nav{position:sticky;top:0;z-index:5;gap:0;box-shadow:0 6px 16px #050a1326;border-bottom:1px solid var(--line);background:#0d1624;padding-inline:max(6px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ nav button{flex:1;gap:6px;height:var(--tabs-height);font-size:13px;padding:0 1px}
+ nav button svg{display:block;width:20px;height:20px}
+ nav button[aria-current=true]:after{left:12%;right:12%}
  #status{max-width:42%}
+}
+@media(max-width:860px){
  .paired{grid-template-columns:minmax(0,1fr)}
  #hero .scene{min-height:190px}
  #quick{padding-block:12px 14px}
@@ -404,8 +408,10 @@ dialog p{margin-block:12px}
  .shortcuts button{flex:auto;font-size:13px;padding:7px 9px}
 }
 @media(max-width:580px){
- main,.bar{padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
- .bar{gap:7px}
+ :root{--tabs-height:56px}
+ nav button{flex-direction:column;gap:3px;font-size:12px}
+ main,.bar,.identity{padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ .identity{gap:7px}
  #status{font-size:12px}
  #status span,.title p{font-size:11px}
  .heroData{padding:18px 17px 11px}
@@ -464,12 +470,15 @@ dialog p{margin-block:12px}
 </style>
 <header>
 <div class="bar">
+<div class="identity">
 <div class="title">
  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
   <path fill="#ffbd63" d="M5 24a19 19 0 0 1 38 0Z"/>
   <path stroke="#55e3c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M4 30h12l4-6 6 12 4-6h14m-33 6h6m17 0h3m-19 6h12"/>
  </svg>
  <div><h1>SQ6RT <span>Solar</span></h1><p><span id="board">MeshCore</span> · E22P<span class="band">-868M30S</span></p></div>
+</div>
+<div id="status">Łączenie…</div>
 </div>
 <nav id="tabs" aria-label="Zakładki stacji">
 <button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Przegląd</button>
@@ -478,7 +487,6 @@ dialog p{margin-block:12px}
 <button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Dziennik</button>
 <button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z"/></svg>Serwis</button>
 </nav>
-<div id="status">Łączenie…</div>
 </div>
 </header>
 <main>
