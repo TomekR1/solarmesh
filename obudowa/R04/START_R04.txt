@@ -1,4 +1,5 @@
-SQ6RT Solar R04 v8 – mm, PETG + TPU, BEZ INSERTÓW, bez podpór
+SQ6RT Solar R04 v10 – mm, PETG + TPU, BEZ INSERTÓW, bez podpór
+Pełna instrukcja z rysunkami: Instrukcja_R04.pdf (schematy G1–G3, mapy pinów, tabela przewodów, kroki montażu, uruchomienie).
 
 UKŁAD (widok od pokrywy, gniazdo N u góry, maszt po lewej)
 - Antena 868 MHz u góry po prawej. Najbliżej niej tylko akumulator (element bierny).
@@ -35,6 +36,7 @@ Z R03 bez zmian: 03 krzyżak, 04 dystanse, 08 uszczelka TPU, 09 siodła, 10 swor
 - tacki do korpusu:        M3 x 8  x8 (NIE dłuższe – otwór w słupku ma 7 mm)
 - INA do tacki: M2 x 6 x3 ; ładowarka do tacki: wkręt M2,5 x 6 x4
 - masa ekranu (blacha A):  M3 x 8 + nakrętka + 2 podkładki ząbkowane + oczko
+- panel do krzyżaka:       M5 x 25 + 2 podkładki + nakrętka samohamowna  x4 (z dystansami 04, rozstaw otworów 180 x 211)
 
 PRZEPUSTY
 - N: jak w R03 – Ø16,3, z zewnątrz wnęka Ø30 na nakrętkę, ścianka 4,5. Złącze z anteną owiń taśmą samowulkanizującą.
@@ -66,6 +68,14 @@ KOLEJNOŚĆ MONTAŻU (miejsce na lutowanie sprawdzone na modelu)
 9. Blachy A i B nasuń z góry – wycięcia są otwarte od dołu, więc przechodzą nad ułożonymi przewodami.
    Śruba masy w otworze A (oczko przewodu 19 od strony komory), na końcu daszek C.
    Pokrywa dociska ogniwa (1,6 mm luzu) – koszyk nie podskoczy.
+10. PRZED pokrywą: siodła 09 nasuń na prowadnice od strony pokrywy do oporu, sworznie 10 poprzecznie,
+   zabezpiecz kawałkiem filamentu 1,75. Uszczelka 08 w rowek korpusu stopką w dół, wargą ku zewnętrznemu występowi.
+11. Krzyżak 03 (4 x M3 x 14 + podkładka), panel na dystansach 04, maszt w wycięciach V siodeł, obejmy przez kanały siodeł.
+
+FIRMWARE
+- Pierwsze wgranie: firmware-merged.bin z artefaktu solarmesh-s3 (GitHub Actions), esptool, adres 0x0 – TYLKO na nową,
+  gołą płytkę (zapis od adresu 0 kasuje NVS: ustawienia i klucze). Najpierw kopia: read_flash 0x0 0x1000000.
+- Później wyłącznie OTA z panelu. Wgraj-USB.command z repozytorium jest dla ESP32-C3, nie dla S3.
 
 DO SPRAWDZENIA PO PRZYJŚCIU CZĘŚCI
 - ESP32-S3: tacka zrobiona na 63,5 x 28 mm (dokumentacja YD-ESP32-S3). Zmierz płytkę i sprawdź,

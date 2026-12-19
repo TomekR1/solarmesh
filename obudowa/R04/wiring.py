@@ -99,7 +99,7 @@ notes=['Kolejność: najpierw przewody w korytkach (biegną POD tackami), potem 
 '      nad narożnikiem koszyka do szczeliny przy ścianie, w dół do komory. Szczelinę od góry zamyka',
 '      pokrywa. Twój dłuższy pigtail (szacuję ok. 19–20 cm) starcza z zapasem 4–5 cm – zwiń go w komorze.',
 '14/15 – piny ESP32-S3 do portu (J3, od strony modułu): IO1←DIO1, IO2←BUSY, IO42←MISO, IO41→MOSI,',
-'      IO40→SCK, IO39→NSS, IO21→NRST. 13: IO4→EN. Kolejność bez krzyżowania. Port firmware pod to zrobię.',
+'      IO40→SCK, IO39→NSS, IO21→NRST. 13: IO4→EN. Kolejność bez krzyżowania. Firmware 6.6-rc23: SQ6RT_S3_E22P.',
 '      Przy E22P jak w R03: EN 10 kΩ do GND, mostek DIO2(8)–T/R(7), 470–1000 µF + 2×100 nF przy VCC 9/10.',
 '12 – VS do 3V3 (J1-1), GND do J1-22, SDA→IO8 (J1-12), SCL→IO9 (J1-15).',
 '10+11 – osobna para 5V/GND do radia (gwiazda), skręcona; razem z EN przez górne okno blachy A.',
@@ -108,8 +108,10 @@ notes=['Kolejność: najpierw przewody w korytkach (biegną POD tackami), potem 
 '      Daszek C dociśnięty do krawędzi A i B; pewniej: pasek taśmy miedzianej na styku C–A. Laminat FR4 1 mm = lutujesz.',
 'E22P: pady 11/12 przy blasze A (2,61 mm od końca), 4–11 i 12–19 co 2,54, przerwa 7,6 mm, 1–3 i 20–22 przy IPEX.',
 '20 – DS18B20 w oknie przegrody koszyka (między górnym i środkowym ogniwem), nóżkami do góry. Zasilanie pasożytnicze:',
-'      nóżki 1 (GND) i 3 (VDD) razem do GND, nóżka 2 (DQ) do IO5. Rezystor 4,7 kΩ między J1-5 a J1-2 (3V3), przy ESP.',
+'      nóżki 1 (GND) i 3 (VDD) razem do GND (J1-22), nóżka 2 (DQ) do IO5. Rezystor 4,7 kΩ między J1-5 a J1-2 (3V3), przy ESP.',
 '      Przewód rowkiem nad przegrodą, przy końcu koszyka w dół i przez przerwę w żebrze K9. Panel „brak pomiaru” = daj VDD na 3,3 V.']
 for s in notes: tx.text(0,y,s,fontsize=9,va="top"); y-=0.0255
-plt.savefig('Przewody_R04.png',dpi=110)
+plt.savefig('Przewody_R04.png',dpi=110,bbox_inches='tight',pad_inches=0.25)
 for r in rows: print(r[0],r[3],r[1])
+import json
+json.dump([dict(n=r[0],name=r[1],g=r[2],L=r[3],col=r[4]) for r in rows],open('przewody.json','w'),ensure_ascii=False,indent=0)
