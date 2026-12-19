@@ -164,6 +164,13 @@ Peer peers[50];
 struct Journal {unsigned next; char rows[12][48];} journal;
 #include "FlightLog.h"
 #include <soc/rtc.h>
+// INA3221 bus: C3 SuperMini 20/21 (R03), ESP32-S3 board 8/9 (R04) - set in platformio.ini.
+#ifndef PIN_INA_SDA
+#define PIN_INA_SDA 20
+#endif
+#ifndef PIN_INA_SCL
+#define PIN_INA_SCL 21
+#endif
 FlightLog flight;
 static const char flightNew[]="/spiffs/flight.a",flightOld[]="/spiffs/flight.b";
 constexpr uint32_t traceMagic=0x5a17ce01;
@@ -593,7 +600,7 @@ struct MeterLink {
 // The peripheral is closed first, so the lines show what the module does.
 // A slave cut off in mid-byte holds SDA until it gets its missing clocks.
 int freeBus() {
-  const int sda=20,scl=21;
+  const int sda=PIN_INA_SDA,scl=PIN_INA_SCL;
   Wire.end();
   pinMode(sda,INPUT_PULLUP);pinMode(scl,INPUT_PULLUP);
   delayMicroseconds(50);
@@ -623,7 +630,7 @@ Reading readMeter(MeterLink &link) {
   r.state=1;
   uint16_t id,conf,flags;
   if (!link.wire) {
-    link.wire=Wire.begin(20,21,100000);
+    link.wire=Wire.begin(PIN_INA_SDA,PIN_INA_SCL,100000);
     if (link.wire) Wire.setTimeOut(12);
   }
   if (link.wire) {
